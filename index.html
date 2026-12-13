@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Самоучитель Product Manager</title>
+<meta name="claude:search" content="Интерактивный самоучитель для роли Product Manager на русском языке. Уроки по роли PM, стратегии, исследованиям, метрикам, запуску, инструментам (SQL, аналитика, AI-инструменты), ML и AI/LLM для продакт-менеджера, SQL-тренажёр с реальной базой, глоссарий, справочник метрик с формулами и калькуляторами, фреймворки, практические кейсы, флеш-карточки и квизы с сохранением прогресса. Похоже на учебный курс или тренажёр для подготовки к собеседованию PM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f4ede9);--mute:light-dark(#5b5b5b,#b5aaa4);--line:light-dark(#e4e4e4,#2e2522);--card:light-dark(#f5f5f4,#1d1613);--acc:light-dark(#ff4a1c,#ff5a2e);--accink:#ffffff;--soft:light-dark(#fff0eb,#2a1610);--ok:light-dark(#11793d,#4ccf83);--oksoft:light-dark(#e7f6ec,#11281a);--bad:light-dark(#c42a1f,#ff7d70);--badsoft:light-dark(#fdecea,#2c1311);--head:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:var(--head);font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,56px)}h2{font-size:clamp(30px,4.4vw,44px)}h3{font-size:24px}
+h4{font-size:18px;margin:1.6em 0 .5em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;height:60px}
+.logo{font-family:var(--head);font-weight:800;font-size:24px;text-decoration:none;display:flex;align-items:center;gap:8px;flex:none}
+.logo b{background:var(--acc);color:var(--accink);padding:0 8px;border-radius:4px}
+nav.scroll{display:flex;gap:4px;flex:1;scrollbar-width:none}
+nav.scroll::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;white-space:nowrap;color:var(--mute)}
+nav a:hover{color:var(--ink);background:var(--card)}
+nav a.on{background:var(--ink);color:var(--bg)}
+main{padding:28px 0 80px;min-height:70vh}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+.btn.acc{background:var(--acc);color:var(--accink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.muted{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:4px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;margin:-28px 0 36px;border-bottom:1px solid var(--line)}
+.hero .txt{padding:48px 32px 40px 0;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.hero .txt p{font-size:18px;max-width:34em;margin:0}
+.hero .mass{background:var(--acc);color:var(--accink);padding:40px 32px;margin-right:calc(50% - 50vw);display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:340px}
+.big{font-family:var(--head);font-weight:800;font-size:clamp(88px,14vw,168px);line-height:.85}
+.mass .lbl{font-size:18px;font-weight:600}
+.mass .row{display:flex;gap:28px;flex-wrap:wrap}
+.mass .row div{display:flex;flex-direction:column}
+.mass .row b{font-family:var(--head);font-size:40px;line-height:1}
+.mass .row span{font-size:14px;opacity:.9}
+.mass .btn{background:#111;color:#fff;align-self:flex-start}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.hero .txt{padding:32px 0}.hero .mass{margin:0 -20px;padding:32px 20px;min-height:0}}
+/* grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.mod{display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:14px;background:var(--card);text-decoration:none;border:1.5px solid transparent;transition:border-color .15s}
+.mod:hover{border-color:var(--ink)}
+.mod h3{margin:0;font-size:26px}
+.mod p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.mod .meta{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.mod.ml,.mod.ai{background:var(--soft)}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.sec{margin:48px 0 18px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.sec h2{margin:0}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:16px}
+.tool{padding:20px;border-radius:14px;border:1.5px solid var(--line);text-decoration:none;display:flex;flex-direction:column;gap:6px}
+.tool:hover{border-color:var(--ink)}
+.tool b{font-family:var(--head);font-size:24px}
+.tool span{color:var(--mute);font-size:15px}
+.tool .n{font-family:var(--head);font-size:44px;line-height:1;color:var(--acc)}
+/* lesson */
+.crumbs{font-size:14px;color:var(--mute);margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+.crumbs a{text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:48px}
+@media(max-width:900px){.lesson{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+.body{max-width:720px;font-size:17px}
+.body ul,.body ol{padding-left:1.3em}.body li{margin:.35em 0}
+.body table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+.body th,.body td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.body th{font-weight:600}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:15px;background:var(--card);border-left:4px solid var(--acc);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;overflow-wrap:anywhere}
+.tip{background:var(--soft);padding:14px 16px;border-radius:10px;margin:18px 0}
+.ex{background:var(--card);padding:14px 16px;border-radius:10px;margin:18px 0}
+.steps{display:grid;gap:8px;margin:14px 0;counter-reset:s}
+.steps div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:4px 16px;padding:12px 14px;border-radius:10px;background:var(--card)}
+.steps span{color:var(--mute)}
+@media(max-width:600px){.steps div{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:6px;margin:14px 0}
+.bars div{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;background:var(--acc);color:var(--accink);font-style:normal;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap;min-width:max-content}
+.side{display:flex;flex-direction:column;gap:12px}
+.side .box{position:sticky;top:84px;display:flex;flex-direction:column;gap:6px}
+.side a.li{display:flex;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:15px;align-items:flex-start}
+.side a.li:hover{background:var(--card)}
+.side a.li.cur{background:var(--card);font-weight:600}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:3px;display:grid;place-items:center}
+.dot.done{background:var(--ok);border-color:var(--ok)}
+.dot.done::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check{margin-top:36px;padding-top:24px;border-top:2px solid var(--ink)}
+.qcard{background:var(--card);border-radius:14px;padding:20px;margin:14px 0}
+.qcard .q{font-weight:600;font-size:17px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:12px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--oksoft)}
+.opt.wrong{border-color:var(--bad);background:var(--badsoft)}
+.why{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:15px}
+.why b.ok{color:var(--ok)}.why b.no{color:var(--bad)}
+.nav2{display:flex;justify-content:space-between;gap:12px;margin-top:32px;flex-wrap:wrap}
+.donebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:28px}
+/* filters */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 20px}
+.search{flex:1 1 260px;min-height:46px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.search:focus{border-color:var(--ink);outline:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.term{padding:16px 18px;border-radius:12px;background:var(--card)}
+.term b{font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);margin-left:6px;vertical-align:2px}
+.term p{margin:6px 0 0;font-size:15px}
+.metric{padding:20px;border-radius:14px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.metric h3{font-size:24px;margin:0}
+.metric p{margin:0;font-size:15px}
+.metric .formula{background:var(--bg);margin:0}
+.calc{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.calc label{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;font-size:14px}
+.calc input{min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;width:100%}
+.calc .res{font-family:var(--head);font-size:32px;font-weight:800;color:var(--acc)}
+details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px;display:flex;align-items:center}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.fw dl{margin:4px 0 0;display:grid;gap:6px;font-size:15px}
+.fw dt{font-weight:600;font-size:13px;color:var(--mute)}
+.fw dd{margin:0}
+/* cases */
+.case{padding:20px;border-radius:14px;border:1.5px solid var(--line);text-decoration:none;display:flex;flex-direction:column;gap:8px}
+.case:hover{border-color:var(--ink)}
+.case h3{font-size:24px;margin:0}
+.case .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.pill{padding:2px 10px;border-radius:99px;background:var(--card);font-weight:600}
+.pill.acc{background:var(--acc);color:var(--accink)}
+.pill.ok{background:var(--oksoft);color:var(--ok)}
+.situ{font-size:18px;background:var(--soft);padding:20px;border-radius:14px;max-width:760px}
+.cstep{max-width:760px}
+.takeaway{max-width:760px;background:var(--ink);color:var(--bg);padding:22px;border-radius:14px;margin-top:20px}
+.takeaway h3{font-size:26px}
+.score{font-family:var(--head);font-size:64px;font-weight:800;color:var(--acc);line-height:1}
+/* flashcards */
+.fc-wrap{max-width:680px;margin:0 auto}
+.fc{min-height:300px;border-radius:18px;background:var(--acc);color:var(--accink);padding:32px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;cursor:pointer;border:0;width:100%;font-size:17px}
+.fc.back{background:var(--card);color:var(--ink);text-align:left;cursor:default}
+.fc .front{font-family:var(--head);font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1.05}
+.fc .hint{font-size:14px;opacity:.85}
+.fc .bk b{font-family:var(--head);font-size:28px;display:block;margin-bottom:8px}
+.fc-act{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.fc-act .btn{min-height:54px;font-size:17px}
+.btn.bad{background:var(--badsoft);color:var(--bad)}
+.btn.good{background:var(--oksoft);color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.stat{padding:14px;border-radius:12px;background:var(--card)}
+.stat b{font-family:var(--head);font-size:34px;display:block;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.center{text-align:center}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.sqlgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:900px){.sqlgrid{grid-template-columns:minmax(0,1fr)}.tasks{display:flex;overflow-x:auto;gap:8px}.tasks .tk{flex:0 0 220px}}
+.tasks{display:flex;flex-direction:column;gap:4px}
+.tk{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px;border-radius:10px;border:0;background:transparent;font-size:14px;min-height:44px}
+.tk:hover{background:var(--card)}.tk.cur{background:var(--card);outline:1.5px solid var(--ink)}
+#sqled{width:100%;min-height:190px;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;resize:vertical;tab-size:2}
+#sqled:focus{border-color:var(--ink);outline:none}
+.sqlbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.btn:disabled{opacity:.45;cursor:default}
+table.res{border-collapse:collapse;font-size:14px;margin-top:10px;min-width:50%}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;white-space:nowrap}
+table.res th{font-weight:600;background:var(--card)}
+.schema{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--card)}
+pre.formula{white-space:pre;overflow-x:auto}
+footer{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.sync{font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.bars div{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
+@media(max-width:600px){.logo span{display:none}.bar{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="logo" href="#home"><b>PM</b><span>Самоучитель</span></a>
+<nav class="scroll" id="nav">
+<a href="#home" data-r="home">Главная</a>
+<a href="#learn" data-r="learn">Уроки</a>
+<a href="#glossary" data-r="glossary">Глоссарий</a>
+<a href="#metrics" data-r="metrics">Метрики</a>
+<a href="#frameworks" data-r="frameworks">Фреймворки</a>
+<a href="#cases" data-r="cases">Кейсы</a>
+<a href="#sql" data-r="sql">SQL-тренажёр</a>
+<a href="#cards" data-r="cards">Карточки</a>
+<a href="#quiz" data-r="quiz">Квиз</a>
+</nav>
+</div></header>
+<main><div class="wrap" id="app"><p>Загрузка самоучителя…</p></div></main>
+<footer><div class="wrap"><span>Самоучитель Product Manager: роль, метрики, фреймворки, SQL и инструменты, ML и AI для PM.</span><span class="sync" id="sync">Прогресс сохраняется в этом браузере</span></div></footer>
+<script src="js/m1.js"></script>
+<script src="js/m2.js"></script>
+<script src="js/m4.js"></script>
+<script src="js/m3.js"></script>
+<script src="js/ref.js"></script>
+<script src="js/sqldata.js"></script>
+<script src="js/cases.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

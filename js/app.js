@@ -1,0 +1,460 @@
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+if (D.extraTerms) D.terms.push(...D.extraTerms);
+const MODS = D.modules;
+const LESSONS = MODS.flatMap(m => m.lessons.map(l => ({...l, mod: m})));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const perm = (key, n) => { let h = 2166136261; for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = Math.abs(h) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c); };
+const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+
+/* ---------- state ---------- */
+const KEY = 'pm-selfstudy-v1';
+const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, last: null, t: 0});
+let S = blank();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+let db = null, docRef = null, saveTimer = null, writing = false, pending = false;
+const save = () => {
+  S.t = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (docRef) { clearTimeout(saveTimer); saveTimer = setTimeout(push, 1200); }
+};
+const push = async () => {
+  if (!docRef) return;
+  if (writing) { pending = true; return; }
+  writing = true;
+  try { await docRef.set(JSON.parse(JSON.stringify(S))); setSync('Прогресс синхронизирован с аккаунтом'); }
+  catch (e) { setSync('Прогресс сохраняется в этом браузере'); }
+  writing = false;
+  if (pending) { pending = false; push(); }
+};
+const setSync = t => { $('#sync').textContent = t; };
+const merge = (a, b) => {
+  const n = a.t >= b.t ? a : b, o = n === a ? b : a;
+  const r = Object.assign(blank(), n);
+  r.done = Object.assign({}, o.done, n.done);
+  r.qa = Object.assign({}, o.qa, n.qa);
+  for (const k in o.cases) if (!r.cases[k] || (o.cases[k].best || 0) > (r.cases[k].best || 0)) r.cases[k] = o.cases[k];
+  for (const k in o.quiz) if (!r.quiz[k] || o.quiz[k] > r.quiz[k]) r.quiz[k] = o.quiz[k];
+  r.cards = Object.assign({}, o.cards, n.cards);
+  r.sql = Object.assign({}, o.sql, n.sql);
+  return r;
+};
+(async () => {
+  try {
+    if (!window.claude || !claude.use) return;
+    const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id();
+    if (!id) return;
+    db = d;
+    const ref = db.doc('data/users/' + id + '/progress');
+    const snap = await ref.get();
+    if (snap.exists) { S = merge(S, snap.data()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} route(); }
+    docRef = ref;
+    setSync('Прогресс синхронизирован с аккаунтом');
+    if (!snap.exists && S.t) push();
+  } catch (e) {}
+})();
+
+/* ---------- helpers ---------- */
+const modProgress = m => { const n = m.lessons.filter(l => S.done[l.id]).length; return [n, m.lessons.length]; };
+const totalDone = () => LESSONS.filter(l => S.done[l.id]).length;
+const nextLesson = () => {
+  if (S.last) { const i = LESSONS.findIndex(l => l.id === S.last); if (i >= 0 && !S.done[S.last]) return LESSONS[i]; }
+  return LESSONS.find(l => !S.done[l.id]) || null;
+};
+const bar = (a, b) => `<div class="prog" role="progressbar" aria-valuenow="${a}" aria-valuemax="${b}"><i style="width:${b ? Math.round(a / b * 100) : 0}%"></i></div>`;
+
+/* cards deck */
+const deckCat = c => ({ML: 'ML', AI: 'AI', 'Метрики': 'Метрики', 'Инструменты': 'Инструменты'}[c] || 'Продукт');
+const DECK = [
+  ...D.terms.map((t, i) => ({id: 't' + i, f: t[0], b: t[2], k: deckCat(t[1]), src: 'Термин'})),
+  ...D.metrics.map((m, i) => ({id: 'm' + i, f: m.n, b: '<span class="formula" style="display:block">' + esc(m.f) + '</span>' + esc(m.d), html: true, k: m.c === 'ML' ? 'ML' : m.c === 'AI' ? 'AI' : 'Метрики', src: 'Метрика'})),
+  ...D.frameworks.map((f, i) => ({id: 'f' + i, f: f[0], b: f[2] + ' Когда: ' + f[4], k: 'Продукт', src: 'Фреймворк'}))
+];
+const INT = [0, 1, 3, 7, 16, 35];
+const cardDue = c => { const s = S.cards[c.id]; return !s || s.d <= today(); };
+const learned = () => DECK.filter(c => S.cards[c.id] && S.cards[c.id].b >= 3).length;
+
+/* quiz pool */
+const POOL = LESSONS.flatMap(l => (l.q || []).map((q, i) => ({q: q[0], o: q[1], a: q[2], w: q[3], mod: l.mod.id, lesson: l})));
+
+/* ---------- views ---------- */
+const views = {};
+
+views.home = () => {
+  const done = totalDone(), all = LESSONS.length, pct = Math.round(done / all * 100);
+  const nx = nextLesson();
+  const casesDone = D.cases.filter(c => S.cases[c.id]).length;
+  const due = DECK.filter(cardDue).length;
+  const best = S.quiz.all;
+  return `
+<section class="hero">
+<div class="txt">
+<h1>Самоучитель Product Manager</h1>
+<p>${MODS.length} модулей и ${all} уроков: роль и обязанности PM, стратегия, исследования, метрики, запуск, инструменты и SQL, а также ML и AI/LLM для продакт-менеджера. После каждого урока короткая проверка, дальше кейсы, карточки и квиз.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+${nx ? `<a class="btn" href="#l-${nx.id}">${done ? 'Продолжить' : 'Начать с первого урока'}</a>` : `<a class="btn" href="#quiz">Пройти итоговый квиз</a>`}
+<a class="btn ghost" href="#cases">Решать кейсы</a>
+</div>
+</div>
+<div class="mass">
+<div><div class="lbl">Пройдено уроков</div><div class="big">${pct}%</div></div>
+<div class="row">
+<div><b>${done}/${all}</b><span>уроков</span></div>
+<div><b>${casesDone}/${D.cases.length}</b><span>кейсов</span></div>
+<div><b>${learned()}</b><span>карточек выучено</span></div>
+<div><b>${best != null ? best + '/10' : '—'}</b><span>лучший квиз</span></div>
+</div>
+${nx ? `<a class="btn" href="#l-${nx.id}">Дальше: ${esc(nx.title)}</a>` : '<span class="lbl">Все уроки пройдены. Отличная работа!</span>'}
+</div>
+</section>
+<div class="sec"><h2>Программа</h2><span class="muted">Рекомендуемый порядок: слева направо</span></div>
+<div class="grid">${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+<a class="mod ${m.id}" href="#m-${m.id}">
+<span class="muted" style="font-size:14px">Модуль ${i + 1} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</span>
+<h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
+${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'уроков', 'уроков')}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
+</a>`; }).join('')}</div>
+<div class="sec"><h2>Тренировка</h2></div>
+<div class="tools">
+<a class="tool" href="#cards"><span class="n">${due}</span><b>Карточки</b><span>к повторению сегодня из ${DECK.length}</span></a>
+<a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
+<a class="tool" href="#quiz"><span class="n">${POOL.length}</span><b>Квиз</b><span>вопросов в банке, 10 случайных за раз</span></a>
+<a class="tool" href="#sql"><span class="n">${Object.keys(S.sql || {}).length}/${D.sql.tasks.length}</span><b>SQL-тренажёр</b><span>задач решено на настоящей базе</span></a>
+<a class="tool" href="#metrics"><span class="n">${D.metrics.length}</span><b>Метрики</b><span>формулы, примеры и калькуляторы</span></a>
+<a class="tool" href="#glossary"><span class="n">${D.terms.length}</span><b>Глоссарий</b><span>терминов с поиском</span></a>
+<a class="tool" href="#frameworks"><span class="n">${D.frameworks.length}</span><b>Фреймворки</b><span>что это, как применять, когда</span></a>
+</div>
+<div style="margin-top:40px" id="reset"><button class="btn ghost sm" data-act="reset1">Сбросить прогресс</button></div>`;
+};
+
+views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Отмечайте уроки изученными, прогресс сохраняется автоматически.</p>
+${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+<div class="sec" style="margin-top:36px"><h2 style="font-size:32px"><a href="#m-${m.id}" style="text-decoration:none">${i + 1}. ${esc(m.title)}</a></h2><span class="muted">${a}/${b}</span></div>
+<div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`;
+
+views.m = id => {
+  const m = MODS.find(x => x.id === id); if (!m) return views.home();
+  const [a, b] = modProgress(m);
+  return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><span>${esc(m.title)}</span></div>
+<h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px">${esc(m.short)}</p>
+<div style="max-width:420px;margin:16px 0 28px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
+<div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted" style="font-size:14px">Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
+<div class="nav2"><a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a></div>`;
+};
+
+const qBlock = (key, q, i) => {
+  const ans = S.qa[key];
+  const opts = perm(key, q[1].length).map(j => { const o = q[1][j];
+    let cls = '';
+    if (ans != null) { if (j === q[2]) cls = 'right'; else if (j === ans) cls = 'wrong'; }
+    return `<button class="opt ${cls}" data-act="qa" data-k="${key}" data-j="${j}" ${ans != null ? 'disabled' : ''}>${esc(o)}</button>`;
+  }).join('');
+  const why = ans != null ? `<div class="why"><b class="${ans === q[2] ? 'ok">Верно.' : 'no">Не совсем.'}</b> ${esc(q[3])}</div>` : '';
+  return `<div class="qcard"><div class="q">${i + 1}. ${esc(q[0])}</div><div class="opts">${opts}</div>${why}</div>`;
+};
+
+views.l = id => {
+  const idx = LESSONS.findIndex(x => x.id === id); if (idx < 0) return views.home();
+  const l = LESSONS[idx], m = l.mod, prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
+  if (S.last !== id) { S.last = id; save(); }
+  return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><a href="#m-${m.id}">${esc(m.title)}</a></div>
+<div class="lesson"><article>
+<h1 style="font-size:clamp(32px,5vw,48px)">${esc(l.title)}</h1>
+<p class="muted">${l.min} мин чтения</p>
+<div class="body">${l.body}</div>
+${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
+<div class="donebar">${S.done[id] ? `<button class="btn good" data-act="undone" data-id="${id}">Урок изучен ✓</button>` : `<button class="btn acc" data-act="done" data-id="${id}">Отметить изученным</button>`}</div>
+<div class="nav2">${prev ? `<a class="btn ghost" href="#l-${prev.id}">← ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#l-${next.id}">${esc(next.title)} →</a>` : `<a class="btn" href="#quiz">К итоговому квизу →</a>`}</div>
+</article>
+<aside class="side"><div class="box"><b style="padding:0 10px">${esc(m.title)}</b>${m.lessons.map(x => `<a class="li ${x.id === id ? 'cur' : ''}" href="#l-${x.id}"><span class="dot ${S.done[x.id] ? 'done' : ''}"></span><span>${esc(x.title)}</span></a>`).join('')}</div></aside>
+</div>`;
+};
+
+/* glossary */
+let gq = '', gc = 'Все';
+const gCats = ['Все', ...new Set(D.terms.map(t => t[1]))];
+const gList = () => {
+  const q = gq.trim().toLowerCase();
+  const r = D.terms.filter(t => (gc === 'Все' || t[1] === gc) && (!q || (t[0] + ' ' + t[2]).toLowerCase().includes(q)));
+  return r.length ? r.map(t => `<div class="term"><b>${esc(t[0])}</b><span class="tag">${esc(t[1])}</span><p>${esc(t[2])}</p></div>`).join('') : '<p class="muted">Ничего не найдено. Попробуйте другой запрос.</p>';
+};
+views.glossary = () => `<h1>Глоссарий</h1><p class="muted">${D.terms.length} терминов: продукт, стратегия, исследования, метрики, разработка, ML и AI.</p>
+<div class="filters"><input class="search" id="gq" type="search" placeholder="Поиск: retention, RAG, гипотеза…" value="${esc(gq)}" aria-label="Поиск по глоссарию">
+<div class="chips">${gCats.map(c => `<button class="chip ${c === gc ? 'on' : ''}" data-act="gc" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+<div class="terms" id="glist">${gList()}</div>`;
+
+/* metrics */
+let mq = '', mc = 'Все';
+const mCats = ['Все', ...new Set(D.metrics.map(m => m.c))];
+const fmt = v => typeof v === 'number' ? (isFinite(v) ? v.toLocaleString('ru-RU', {maximumFractionDigits: 2}) : '—') : v;
+const calcRun = i => {
+  const m = D.metrics[i]; const box = document.querySelector(`[data-calc="${i}"]`); if (!box) return;
+  const vals = m.v.map(v => parseFloat(String(box.querySelector(`[name="${v[0]}"]`).value).replace(',', '.')));
+  let out = '—';
+  if (vals.every(x => !isNaN(x))) { try { out = fmt(new Function(...m.v.map(v => v[0]), 'return ' + m.fn)(...vals)); } catch (e) {} }
+  box.querySelector('.res').textContent = out + (out !== '—' && m.u ? ' ' + m.u : '');
+};
+const mList = () => {
+  const q = mq.trim().toLowerCase();
+  const r = D.metrics.map((m, i) => [m, i]).filter(([m]) => (mc === 'Все' || m.c === mc) && (!q || (m.n + ' ' + m.d + ' ' + m.f).toLowerCase().includes(q)));
+  return r.length ? r.map(([m, i]) => `<div class="metric"><div><span class="tag" style="margin:0 0 6px">${esc(m.c)}</span></div><h3>${esc(m.n)}</h3><div class="formula">${esc(m.f)}</div><p>${esc(m.d)}</p><p class="muted"><b>Пример:</b> ${esc(m.e)}</p>
+${m.v ? `<details><summary>Калькулятор</summary><div class="calc" data-calc="${i}">${m.v.map(v => `<label>${esc(v[1])}<input type="text" inputmode="decimal" name="${v[0]}" data-act="calc" data-i="${i}"></label>`).join('')}<div>Результат: <span class="res">—</span></div></div></details>` : ''}</div>`).join('') : '<p class="muted">Ничего не найдено.</p>';
+};
+views.metrics = () => `<h1>Метрики</h1><p class="muted">${D.metrics.length} метрик с формулами, примерами и калькуляторами. Откройте «Калькулятор», чтобы посчитать на своих цифрах.</p>
+<div class="filters"><input class="search" id="mq" type="search" placeholder="Поиск: LTV, churn, NPS…" value="${esc(mq)}" aria-label="Поиск по метрикам">
+<div class="chips">${mCats.map(c => `<button class="chip ${c === mc ? 'on' : ''}" data-act="mc" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+<div class="mgrid" id="mlist">${mList()}</div>`;
+
+/* frameworks */
+let fc = 'Все';
+const fCats = ['Все', ...new Set(D.frameworks.map(f => f[1]))];
+views.frameworks = () => `<h1>Фреймворки</h1><p class="muted">${D.frameworks.length} инструментов PM: суть, как применять и когда.</p>
+<div class="filters"><div class="chips">${fCats.map(c => `<button class="chip ${c === fc ? 'on' : ''}" data-act="fc" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+<div class="mgrid">${D.frameworks.filter(f => fc === 'Все' || f[1] === fc).map(f => `<div class="metric fw"><div><span class="tag" style="margin:0">${esc(f[1])}</span></div><h3>${esc(f[0])}</h3><dl><dt>Суть</dt><dd>${esc(f[2])}</dd><dt>Как применять</dt><dd>${esc(f[3])}</dd><dt>Когда использовать</dt><dd>${esc(f[4])}</dd></dl></div>`).join('')}</div>`;
+
+/* cases */
+let cc = 'Все';
+const cCats = ['Все', ...new Set(D.cases.map(c => c.a))];
+views.cases = () => `<h1>Кейсы</h1><p class="muted">Реальные рабочие ситуации PM. Выбирайте решение на каждом шаге и читайте разбор.</p>
+<div class="filters"><div class="chips">${cCats.map(c => `<button class="chip ${c === cc ? 'on' : ''}" data-act="cc" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+<div class="grid">${D.cases.filter(c => cc === 'Все' || c.a === cc).map(c => { const r = S.cases[c.id]; return `<a class="case" href="#c-${c.id}"><div class="meta"><span class="pill acc">${esc(c.a)}</span><span class="pill">${esc(c.lvl)}</span>${r ? `<span class="pill ok">${r.best}/${c.st.length}</span>` : ''}</div><h3>${esc(c.t)}</h3><p class="muted" style="margin:0;font-size:15px">${c.st.length} ${plural(c.st.length, 'шаг', 'шага', 'шагов')}</p></a>`; }).join('')}</div>`;
+
+let run = null; // current case run {id, step, ans:[]}
+views.c = id => {
+  const c = D.cases.find(x => x.id === id); if (!c) return views.cases();
+  if (!run || run.id !== id) run = {id, ans: []};
+  const n = run.ans.length;
+  const steps = c.st.slice(0, Math.min(n + 1, c.st.length)).map((s, i) => {
+    const a = run.ans[i];
+    const opts = perm(c.id + i, s[1].length).map(j => { const o = s[1][j]; let cls = ''; if (a != null) { if (j === s[2]) cls = 'right'; else if (j === a) cls = 'wrong'; } return `<button class="opt ${cls}" data-act="cs" data-j="${j}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`; }).join('');
+    const why = a != null ? `<div class="why"><b class="${a === s[2] ? 'ok">Хорошее решение.' : 'no">Есть вариант лучше.'}</b> ${esc(s[3])}</div>` : '';
+    return `<div class="qcard cstep"><div class="muted" style="font-size:14px">Шаг ${i + 1} из ${c.st.length}</div><div class="q">${esc(s[0])}</div><div class="opts">${opts}</div>${why}</div>`;
+  }).join('');
+  const fin = n === c.st.length;
+  const score = run.ans.filter((a, i) => a === c.st[i][2]).length;
+  const idx = D.cases.indexOf(c), nx = D.cases[idx + 1];
+  return `<div class="crumbs"><a href="#cases">Кейсы</a><span>/</span><span>${esc(c.a)}</span></div>
+<h1 style="font-size:clamp(32px,5vw,48px)">${esc(c.t)}</h1>
+<div class="situ"><b>Ситуация.</b> ${c.s}</div>
+${steps}
+${fin ? `<div class="takeaway"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="score" style="color:var(--acc)">${score}/${c.st.length}</div><div><h3 style="margin:0">Главный вывод</h3><p style="margin:.3em 0 0">${esc(c.k)}</p></div></div></div>
+<div class="nav2"><button class="btn ghost" data-act="crestart">Пройти заново</button>${nx ? `<a class="btn" href="#c-${nx.id}">Следующий кейс: ${esc(nx.t)} →</a>` : '<a class="btn" href="#cases">Все кейсы</a>'}</div>` : ''}`;
+};
+
+/* flashcards */
+let fcDeck = 'Все', fcQ = null, fcFlip = false;
+const fcCats = ['Все', 'Продукт', 'Метрики', 'Инструменты', 'ML', 'AI'];
+const fcBuild = () => {
+  const pool = DECK.filter(c => fcDeck === 'Все' || c.k === fcDeck);
+  const due = pool.filter(cardDue);
+  const fresh = due.filter(c => !S.cards[c.id]), rev = due.filter(c => S.cards[c.id]);
+  fcQ = [...shuffle(rev), ...shuffle(fresh)].slice(0, 20); fcFlip = false;
+};
+views.cards = () => {
+  if (!fcQ) fcBuild();
+  const pool = DECK.filter(c => fcDeck === 'Все' || c.k === fcDeck);
+  const lrn = pool.filter(c => S.cards[c.id] && S.cards[c.id].b >= 3).length;
+  const seen = pool.filter(c => S.cards[c.id]).length;
+  const due = pool.filter(cardDue).length;
+  const c = fcQ[0];
+  return `<div class="fc-wrap"><h1>Карточки</h1><p class="muted">Интервальное повторение: то, что помните, вернётся через 1, 3, 7, 16 и 35 дней, а то, что забыли, повторится сегодня.</p>
+<div class="chips" style="margin:14px 0">${fcCats.map(k => `<button class="chip ${k === fcDeck ? 'on' : ''}" data-act="fdeck" data-c="${k}">${k}</button>`).join('')}</div>
+<div class="stats"><div class="stat"><b>${due}</b><span>к повторению</span></div><div class="stat"><b>${seen}/${pool.length}</b><span>уже видели</span></div><div class="stat"><b>${lrn}</b><span>выучено</span></div></div>
+${c ? (fcFlip ? `<div class="fc back"><div class="muted" style="font-size:13px">${esc(c.src)} · ${esc(c.k)}</div><div class="bk"><b>${esc(c.f)}</b>${c.html ? c.b : esc(c.b)}</div></div>
+<div class="fc-act"><button class="btn bad" data-act="fno">Не помню <span class="muted" style="font-weight:400">(1)</span></button><button class="btn good" data-act="fyes">Помню <span class="muted" style="font-weight:400">(2)</span></button></div>`
+: `<button class="fc" data-act="flip"><span class="hint">${esc(c.src)} · вспомните определение</span><span class="front">${esc(c.f)}</span><span class="hint">Нажмите или пробел, чтобы перевернуть</span></button>`)
++ `<p class="note center">В этой сессии осталось: ${fcQ.length}</p>`
+: `<div class="qcard center"><h3>На сегодня всё повторено</h3><p class="muted">Возвращайтесь завтра или выберите другую колоду.</p><button class="btn ghost" data-act="fextra">Повторить ещё 10 случайных</button></div>`}
+</div>`;
+};
+
+/* quiz */
+let qz = null;
+const qzStart = scope => {
+  const pool = POOL.filter(q => scope === 'all' || q.mod === scope);
+  qz = {scope, items: shuffle(pool).slice(0, 10).map(q => { const order = shuffle(q.o.map((_, i) => i)); return {...q, order, pick: null}; }), i: 0};
+};
+views.quiz = scope => {
+  scope = scope || 'all';
+  if (!qz || qz.scope !== scope) qzStart(scope);
+  const title = scope === 'all' ? 'Итоговый квиз' : 'Квиз: ' + (MODS.find(m => m.id === scope) || {}).title;
+  const picker = `<div class="chips" style="margin:12px 0 20px"><a class="chip ${scope === 'all' ? 'on' : ''}" href="#quiz" style="text-decoration:none;display:inline-flex;align-items:center">Все темы</a>${MODS.map(m => `<a class="chip ${scope === m.id ? 'on' : ''}" href="#quiz-${m.id}" style="text-decoration:none;display:inline-flex;align-items:center">${esc(m.title)}</a>`).join('')}</div>`;
+  if (qz.i >= qz.items.length) {
+    const sc = qz.items.filter(x => x.pick === x.a).length;
+    const wrong = qz.items.filter(x => x.pick !== x.a);
+    return `<div style="max-width:760px"><h1>${esc(title)}</h1>${picker}<div class="takeaway"><div class="score">${sc}/${qz.items.length}</div><p>${sc >= 9 ? 'Отличный результат!' : sc >= 7 ? 'Хорошо, осталось подтянуть пару тем.' : 'Стоит повторить уроки по темам ниже.'} Лучший результат: ${S.quiz[scope]}/10.</p></div>
+${wrong.length ? `<h3 style="margin-top:28px">Разбор ошибок</h3>${wrong.map(x => `<div class="qcard"><div class="q">${esc(x.q)}</div><div class="why"><b class="ok">Ответ:</b> ${esc(x.o[x.a])}. ${esc(x.w)}</div><p class="note"><a href="#l-${x.lesson.id}">Урок: ${esc(x.lesson.title)}</a></p></div>`).join('')}` : ''}
+<div class="nav2"><button class="btn acc" data-act="qznew">Новый квиз</button></div></div>`;
+  }
+  const x = qz.items[qz.i];
+  const opts = x.order.map(j => { let cls = ''; if (x.pick != null) { if (j === x.a) cls = 'right'; else if (j === x.pick) cls = 'wrong'; } return `<button class="opt ${cls}" data-act="qz" data-j="${j}" ${x.pick != null ? 'disabled' : ''}>${esc(x.o[j])}</button>`; }).join('');
+  return `<div style="max-width:760px"><h1>${esc(title)}</h1>${picker}
+<div class="qhead"><span class="muted">Вопрос ${qz.i + 1} из ${qz.items.length} · ${esc(x.lesson.mod.title)}</span><span class="muted">Верно: ${qz.items.filter(y => y.pick != null && y.pick === y.a).length}</span></div>
+${bar(qz.i, qz.items.length)}
+<div class="qcard"><div class="q">${esc(x.q)}</div><div class="opts">${opts}</div>${x.pick != null ? `<div class="why"><b class="${x.pick === x.a ? 'ok">Верно.' : 'no">Неверно.'}</b> ${esc(x.w)}</div>` : ''}</div>
+${x.pick != null ? `<div class="nav2"><span></span><button class="btn" data-act="qznext" id="qznext">${qz.i + 1 < qz.items.length ? 'Следующий вопрос →' : 'Результат →'}</button></div>` : ''}</div>`;
+};
+
+/* ---------- router ---------- */
+function route(keepScroll) {
+  const h = (location.hash || '#home').slice(1);
+  let html, top = h;
+  if (h.startsWith('l-')) { html = views.l(h.slice(2)); top = 'learn'; }
+  else if (h.startsWith('m-')) { html = views.m(h.slice(2)); top = 'learn'; }
+  else if (h.startsWith('c-')) { html = views.c(h.slice(2)); top = 'cases'; }
+  else if (h === 'sql') { html = views.sql(); top = 'sql'; }
+  else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
+  else if (views[h]) html = views[h]();
+  else { html = views.home(); top = 'home'; }
+  app.innerHTML = html;
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
+  const on = document.querySelector('#nav a.on'); if (on) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; route(); });
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act;
+  if (act === 'qa') { S.qa[t.dataset.k] = +t.dataset.j; save(); rerender(); }
+  else if (act === 'done') { S.done[t.dataset.id] = Date.now(); save(); rerender(); }
+  else if (act === 'undone') { delete S.done[t.dataset.id]; save(); rerender(); }
+  else if (act === 'gc') { gc = t.dataset.c; rerender(); }
+  else if (act === 'mc') { mc = t.dataset.c; rerender(); }
+  else if (act === 'fc') { fc = t.dataset.c; rerender(); }
+  else if (act === 'cc') { cc = t.dataset.c; rerender(); }
+  else if (act === 'cs') {
+    const c = D.cases.find(x => x.id === run.id); run.ans.push(+t.dataset.j);
+    if (run.ans.length === c.st.length) { const sc = run.ans.filter((a, i) => a === c.st[i][2]).length; const prev = S.cases[c.id]; S.cases[c.id] = {best: Math.max(sc, prev ? prev.best : 0), last: sc}; save(); }
+    rerender();
+  }
+  else if (act === 'crestart') { run = null; route(); }
+  else if (act === 'flip') { fcFlip = true; rerender(); }
+  else if (act === 'fyes' || act === 'fno') { fcAnswer(act === 'fyes'); }
+  else if (act === 'fdeck') { fcDeck = t.dataset.c; fcBuild(); rerender(); }
+  else if (act === 'fextra') { const pool = DECK.filter(c => fcDeck === 'Все' || c.k === fcDeck); fcQ = shuffle(pool).slice(0, 10); fcFlip = false; rerender(); }
+  else if (act === 'qz') {
+    const x = qz.items[qz.i]; x.pick = +t.dataset.j;
+    if (qz.i === qz.items.length - 1) { const sc = qz.items.filter(y => y.pick === y.a).length; S.quiz[qz.scope] = Math.max(sc, S.quiz[qz.scope] || 0); save(); }
+    rerender(); const b = $('#qznext'); if (b) b.focus({preventScroll: true});
+  }
+  else if (act === 'qznext') { qz.i++; rerender(); }
+  else if (act === 'qznew') { qzStart(qz.scope); route(); }
+  else if (act === 'reset1') { $('#reset').innerHTML = '<span>Удалить весь прогресс: уроки, кейсы, карточки и квизы? </span><button class="btn acc sm" data-act="reset2">Да, сбросить</button> <button class="btn ghost sm" data-act="reset0">Отмена</button>'; }
+  else if (act === 'reset0') { rerender(); }
+  else if (act === 'reset2') { S = blank(); fcQ = null; save(); route(); }
+});
+const fcAnswer = yes => {
+  const c = fcQ.shift(); if (!c) return;
+  const s = S.cards[c.id] || {b: 0};
+  if (yes) { const b = Math.min(s.b + 1, INT.length - 1); S.cards[c.id] = {b, d: addDays(INT[b])}; }
+  else { S.cards[c.id] = {b: 0, d: today()}; fcQ.splice(Math.min(3, fcQ.length), 0, c); }
+  fcFlip = false; save(); rerender();
+};
+document.addEventListener('keydown', e => {
+  if (!location.hash.startsWith('#cards') || !fcQ || !fcQ.length || e.target.matches('input,textarea')) return;
+  if (e.key === ' ' && !fcFlip) { e.preventDefault(); fcFlip = true; rerender(); }
+  else if (fcFlip && e.key === '1') fcAnswer(false);
+  else if (fcFlip && e.key === '2') fcAnswer(true);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'gq') { gq = t.value; $('#glist').innerHTML = gList(); }
+  else if (t.id === 'mq') { mq = t.value; $('#mlist').innerHTML = mList(); }
+  else if (t.dataset.act === 'calc') calcRun(+t.dataset.i);
+});
+
+/* ---------- SQL trainer ---------- */
+let sqlDb = null, sqlState = 'idle', sqlCur = D.sql.tasks[0].id, sqlOut = '', sqlDraft = {};
+const loadSql = () => {
+  if (sqlState !== 'idle') return;
+  sqlState = 'loading';
+  const sc = document.createElement('script');
+  sc.src = 'vendor/sql-wasm.js';
+  sc.onload = async () => {
+    try {
+      const SQL = await initSqlJs({locateFile: f => 'vendor/' + f});
+      const d = new SQL.Database();
+      const data = D.sql.build();
+      d.run('CREATE TABLE users(user_id INTEGER PRIMARY KEY, signup_date TEXT, country TEXT, platform TEXT, channel TEXT); CREATE TABLE events(user_id INTEGER, event_date TEXT, event_name TEXT); CREATE TABLE orders(order_id INTEGER PRIMARY KEY, user_id INTEGER, order_date TEXT, amount INTEGER, status TEXT);');
+      const ins = (t, rows) => { const st = d.prepare('INSERT INTO ' + t + ' VALUES (' + rows[0].map(() => '?').join(',') + ')'); d.run('BEGIN'); rows.forEach(r => st.run(r)); d.run('COMMIT'); st.free(); };
+      ins('users', data.users); ins('events', data.events); ins('orders', data.orders);
+      sqlDb = d; sqlState = 'ready';
+    } catch (e) { sqlState = 'failed'; }
+    if (location.hash === '#sql') rerender();
+  };
+  sc.onerror = () => { sqlState = 'failed'; if (location.hash === '#sql') rerender(); };
+  document.body.appendChild(sc);
+};
+const runQ = q => { const r = sqlDb.exec(q); return r.length ? r[r.length - 1] : {columns: [], values: []}; };
+const tableHtml = r => {
+  if (!r.columns.length) return '<p class="muted">Запрос выполнен, строк нет.</p>';
+  const rows = r.values.slice(0, 100);
+  return `<div class="scroll"><table class="res"><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(v => `<tr>${v.map(x => `<td>${x === null ? '<span class="muted">NULL</span>' : esc(fmtCell(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">${r.values.length} ${plural(r.values.length, 'строка', 'строки', 'строк')}${r.values.length > 100 ? ', показаны первые 100' : ''}</p>`;
+};
+const fmtCell = x => typeof x === 'number' && !Number.isInteger(x) ? Math.round(x * 100) / 100 : x;
+const sameVal = (a, b) => { if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.051; return String(a) === String(b); };
+const key = row => row.map(x => typeof x === 'number' ? (Math.round(x * 10) / 10).toFixed(1) : String(x)).join('|');
+const compare = (u, s, ord) => {
+  if (u.columns.length !== s.columns.length) return `Нужно ${s.columns.length} ${plural(s.columns.length, 'колонка', 'колонки', 'колонок')}, а в вашем результате ${u.columns.length}.`;
+  if (u.values.length !== s.values.length) return `Ожидается ${s.values.length} ${plural(s.values.length, 'строка', 'строки', 'строк')}, а у вас ${u.values.length}.`;
+  let a = u.values, b = s.values;
+  if (!ord) { a = a.slice().sort((x, y) => key(x) < key(y) ? -1 : 1); b = b.slice().sort((x, y) => key(x) < key(y) ? -1 : 1); }
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < a[i].length; j++) if (!sameVal(a[i][j], b[i][j])) return `Значения отличаются в строке ${i + 1}, колонке ${j + 1}: у вас ${a[i][j]}, ожидается ${fmtCell(b[i][j])}.` + (ord ? ' Проверьте и сортировку.' : '');
+  return '';
+};
+views.sql = () => {
+  loadSql();
+  const t = D.sql.tasks.find(x => x.id === sqlCur);
+  const draft = sqlDraft[t.id] != null ? sqlDraft[t.id] : 'SELECT *\nFROM users\nLIMIT 5;';
+  const solved = Object.keys(S.sql).length;
+  const status = sqlState === 'ready' ? '' : sqlState === 'failed' ? '<div class="tip">Не удалось запустить базу в этом браузере. Задачи и решения доступны, но проверять запросы придётся по эталону.</div>' : '<p class="muted">Загружаю базу данных…</p>';
+  return `<h1>SQL-тренажёр</h1>
+<p class="muted">Настоящая SQLite-база интернет-магазина: 300 пользователей, их события и заказы за октябрь и ноябрь 2026. Пишите запрос, запускайте и проверяйте. Решено ${solved} из ${D.sql.tasks.length}. Теория в уроках <a href="#l-tl-2">SQL: основы</a>, <a href="#l-tl-3">JOIN и CTE</a>, <a href="#l-tl-4">SQL для метрик</a>.</p>
+<p class="note">Данные учебные, сгенерированы для практики.</p>
+${status}
+<div class="sqlgrid">
+<aside class="tasks">${D.sql.tasks.map((x, i) => `<button class="tk ${x.id === sqlCur ? 'cur' : ''}" data-act="stask" data-id="${x.id}"><span class="dot ${S.sql[x.id] ? 'done' : ''}"></span><span><b>${i + 1}. ${esc(x.t)}</b><br><span class="muted">${esc(x.lvl)}</span></span></button>`).join('')}</aside>
+<section>
+<div class="qcard" style="margin-top:0"><div class="muted" style="font-size:14px">${esc(t.lvl)}${S.sql[t.id] ? ' · решено ✓' : ''}</div><div class="q">${esc(t.t)}</div><p style="margin:0">${esc(t.d)}</p></div>
+<textarea id="sqled" spellcheck="false" aria-label="SQL-запрос">${esc(draft)}</textarea>
+<div class="sqlbar"><button class="btn" data-act="srun" ${sqlState !== 'ready' ? 'disabled' : ''}>Запустить <span class="muted" style="font-weight:400">Ctrl+Enter</span></button><button class="btn acc" data-act="scheck" ${sqlState !== 'ready' ? 'disabled' : ''}>Проверить</button><button class="btn ghost" data-act="shint">Подсказка</button><button class="btn ghost" data-act="ssol">Решение</button></div>
+<div id="sqlout">${sqlOut}</div>
+<details class="schema"><summary>Схема базы</summary>${D.sql.schema.map(s => `<p style="margin:10px 0 4px"><b>${s[0]}</b> <span class="muted">${esc(s[1])}</span></p><ul style="margin:0">${s[2].map(c => `<li><code>${c[0]}</code> <span class="muted">${esc(c[1])}</span></li>`).join('')}</ul>`).join('')}</details>
+</section></div>`;
+};
+const sqlSetOut = h => { sqlOut = h; const o = document.getElementById('sqlout'); if (o) o.innerHTML = h; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, ed = document.getElementById('sqled');
+  if (ed) sqlDraft[sqlCur] = ed.value;
+  const t = D.sql.tasks.find(x => x.id === sqlCur);
+  if (a === 'stask') { sqlCur = b.dataset.id; sqlOut = ''; rerender(); }
+  else if (a === 'srun' || a === 'scheck') {
+    let u;
+    try { u = runQ(ed.value); } catch (err) { sqlSetOut(`<div class="why"><b class="no">Ошибка SQL.</b> ${esc(err.message)}</div>`); return; }
+    if (a === 'srun') { sqlSetOut(tableHtml(u)); return; }
+    const diff = compare(u, runQ(t.sol), t.ord);
+    if (!diff) { const first = !S.sql[t.id]; S.sql[t.id] = 1; save(); const i = D.sql.tasks.indexOf(t), nx = D.sql.tasks[i + 1];
+      sqlOut = `<div class="why"><b class="ok">Верно!</b> Результат совпал с эталоном.${nx ? ` <button class="btn sm" data-act="stask" data-id="${nx.id}">Следующая задача →</button>` : ' Все задачи пройдены.'}</div>` + tableHtml(u);
+      if (first) rerender(); else sqlSetOut(sqlOut); }
+    else sqlSetOut(`<div class="why"><b class="no">Пока не совпадает.</b> ${esc(diff)}</div>` + tableHtml(u));
+  }
+  else if (a === 'shint') sqlSetOut(`<div class="why"><b>Подсказка.</b> ${esc(t.h)}</div>`);
+  else if (a === 'ssol') sqlSetOut(`<div class="why"><b>Эталонное решение</b> (возможны и другие верные варианты):<pre class="formula" style="margin-top:8px">${esc(t.sol)}</pre><button class="btn sm ghost" data-act="sput">Вставить в редактор</button></div>`);
+  else if (a === 'sput') { sqlDraft[sqlCur] = t.sol; rerender(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'sqled' && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); const r = document.querySelector('[data-act="srun"]'); if (r && !r.disabled) r.click(); }
+});
+
+route();
+}
