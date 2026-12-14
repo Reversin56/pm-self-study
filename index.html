@@ -180,6 +180,65 @@ table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px 12px;t
 table.res th{font-weight:600;background:var(--card)}
 .schema{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--card)}
 pre.formula{white-space:pre;overflow-x:auto}
+/* widgets */
+.mod.nn,.mod.agent,.mod.adopt{background:var(--soft)}
+.wg{background:var(--card);border-radius:14px;padding:18px;margin:24px 0;font-size:15px;max-width:none}
+.body .wg{margin-inline:0}
+.wg h5{font-family:var(--head);font-size:24px;font-weight:800;margin:0 0 6px;line-height:1.1}
+.wg .row{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.wg canvas{width:100%;display:block;border-radius:10px;background:var(--bg);touch-action:manipulation}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+label.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;margin:6px 0;font-size:14px}
+label.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);min-height:28px}
+label.sl output{font-weight:700;font-variant-numeric:tabular-nums}
+label.sel{display:inline-flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
+.wg select,.simopts select{min-height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:4px 8px;font-size:15px;color:var(--ink);max-width:100%}
+label.ck{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px;flex-wrap:wrap}
+label.ck input{accent-color:var(--acc);width:18px;height:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:8px}
+.kpi{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kpi b{font-family:var(--head);font-size:26px;display:block;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi.warn{outline:2px solid var(--bad)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:4px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.agent-task{background:var(--bg);border-radius:10px;padding:12px 14px;margin:12px 0}
+.trace{display:grid;gap:6px}
+.tr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--line)}
+.tr:last-child{animation:fin .25s ease}
+.tr>span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);padding-top:2px}
+.tr p{margin:0}
+.tr.call{border-color:var(--acc)}.tr.call code{font-size:13px}
+.tr.ask{border-color:#d4a106;background:var(--soft)}
+.tr.final.ok{border-color:var(--ok);background:var(--oksoft)}.tr.final.fail{border-color:var(--bad);background:var(--badsoft)}.tr.final.part{border-color:#d4a106}
+@media(max-width:600px){.tr{grid-template-columns:minmax(0,1fr);gap:2px}}
+@keyframes fin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.uc>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.uc>div>.muted,.uc>div>.note{grid-column:2}
+.uc select{min-height:32px;padding:2px 4px}
+/* simulator */
+.simhead{display:flex;align-items:baseline;gap:10px;margin:12px 0 8px}
+.simk .kpi{background:var(--card)}
+.simgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.simcard{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;background:var(--card);border:2px solid transparent;font-size:15px}
+.simcard.in{border-color:var(--acc)}
+.simcard p{margin:0;font-size:14px;flex:1}
+.simcard .meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.est{display:block;font-size:13px;font-weight:600}
+.est.ok{color:var(--ok)}.est.no{color:var(--bad)}
+.simev{max-width:760px;border:2px solid var(--acc)}
+.simopts{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mod.interview,.mod.b2b,.mod.soft{background:var(--card)}
+textarea.ta{width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:15px;resize:vertical}
+textarea.ta:focus{border-color:var(--ink);outline:none}
+mark{background:var(--soft);color:inherit;padding:0 2px;border-radius:3px}
+.simcard .btn.sm{padding:6px 10px;font-size:13px;min-height:34px}
+.cert{border:3px solid var(--ink);border-radius:18px;padding:36px;text-align:center;max-width:760px;background:var(--bg)}
+.cert .logo{justify-content:center}
+.certname{font-family:var(--head);font-size:clamp(30px,5vw,46px);font-weight:800;text-align:center;border:0;border-bottom:2px dashed var(--line);background:transparent;width:100%;padding:4px}
+.certname:focus{outline:none;border-color:var(--acc)}
+@media print{header.top,footer,.nav2,.noprint,h1,.takeaway,.bars,h3,.qcard,.stats,.btn,#app>div>p{display:none!important}main{padding:0}.cert{border-color:#000;margin:40px auto}.certname{border:0}}
 footer{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(--mute)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .sync{font-size:13px}
@@ -198,10 +257,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 <a href="#glossary" data-r="glossary">Глоссарий</a>
 <a href="#metrics" data-r="metrics">Метрики</a>
 <a href="#frameworks" data-r="frameworks">Фреймворки</a>
+<a href="#sim" data-r="sim">Симулятор</a>
 <a href="#cases" data-r="cases">Кейсы</a>
 <a href="#sql" data-r="sql">SQL-тренажёр</a>
 <a href="#cards" data-r="cards">Карточки</a>
 <a href="#quiz" data-r="quiz">Квиз</a>
+<a href="#exam" data-r="exam">Экзамен</a>
 </nav>
 </div></header>
 <main><div class="wrap" id="app"><p>Загрузка самоучителя…</p></div></main>
@@ -210,9 +271,19 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 <script src="js/m2.js"></script>
 <script src="js/m4.js"></script>
 <script src="js/m3.js"></script>
+<script src="js/m5.js"></script>
+<script src="js/m6.js"></script>
+<script src="js/m7.js"></script>
+<script src="js/m9.js"></script>
+<script src="js/m10.js"></script>
+<script src="js/m8.js"></script>
 <script src="js/ref.js"></script>
 <script src="js/sqldata.js"></script>
 <script src="js/cases.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/widgets2.js"></script>
+<script src="js/widgets3.js"></script>
+<script src="js/sim.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
