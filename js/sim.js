@@ -210,11 +210,12 @@ ${shippedRows ? `<h4>Что вы запустили и каким был нас�
 };
 const view = () => {
   const s = S;
-  if (s.over) return `<h1>Продакт-симулятор</h1>${review(s)}`;
+  if (s.over) return `<img class="banner" src="img/sim.webp" alt="" width="800" height="448"><h1>Продакт-симулятор</h1>${review(s)}`;
   const ev = s.event && EVENTS[s.event.id];
   const free = cap(s) - used(s);
   const shippedList = s.shipped.map(id => ITEMS.find(i => i.id === id).n);
-  return `<h1>Продакт-симулятор</h1>
+  return `<img class="banner" src="img/sim.webp" alt="" width="800" height="448">
+<h1>Продакт-симулятор</h1>
 <p class="muted" style="max-width:760px">Вы PM приложения-трекера привычек «Ритм» по подписке за 699 ₽ в месяц. Впереди 12 месяцев. Цель: вырастить выручку (MRR), не потеряв деньги, команду и доверие CEO. Каждый месяц распределяйте ёмкость команды по инициативам. Настоящий эффект фич заранее неизвестен: в карточках указан разброс оценок команды.</p>
 <div class="simhead"><span class="big" style="font-size:56px">${s.m}<small style="font-size:24px">/12</small></span><span class="muted">месяц</span></div>
 ${kpis(s)}

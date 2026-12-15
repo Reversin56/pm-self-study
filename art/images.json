@@ -1,0 +1,20 @@
+{"note": "Higg-generated illustrations (gpt_image_2_6, 1 credit each) for the PM course. Download to img/<key>.webp (resize ~800px wide) and use on module cards (key = module id), hero and simulator.",
+ "base": "https://d8j0ntlcm91z4.cloudfront.net/user_3H38Hh5VL0jcAoRHiFihHypj5sF/",
+ "files": {
+  "role": "hf_20261215_122604_5bf1a0f2-ef7b-4517-b9b2-026115d946f8.png",
+  "strategy": "hf_20261215_122604_cc08bd36-5803-44d0-bcf1-58a355a8a1fd.png",
+  "discovery": "hf_20261215_122559_86045756-7ada-4f52-9097-9178d082fd98.png",
+  "analytics": "hf_20261215_122556_7034d708-7e3e-43f1-8f94-47aba464a6fa.png",
+  "delivery": "hf_20261215_122638_3ff09371-4ffa-4241-b909-d2505f49176b.png",
+  "tools": "hf_20261215_122558_22e019ce-7e3c-4dfb-8e93-d1f49bd7895c.png",
+  "ml": "hf_20261215_122556_47960676-0e2c-4c3c-bd4f-c53353e7caef.png",
+  "ai": "hf_20261215_122603_fd151cbb-fe21-4293-9b08-2c179e77af23.png",
+  "nn": "hf_20261215_122559_a25cadf0-7718-4a05-bf0d-3c5f3dd0c0cc.png",
+  "agent": "hf_20261215_122602_7f2eb478-c159-44c7-9fee-265fcac1578e.png",
+  "adopt": "hf_20261215_123054_6745d8e3-cd0c-49b4-879b-6c6d57a20dde.png",
+  "soft": "hf_20261215_122557_bc5cd463-d240-4b71-b8fc-1816c43460b5.png",
+  "b2b": "hf_20261215_122607_e023087b-b825-41c1-9b3e-03e55b882dbb.png",
+  "interview": "hf_20261215_122608_69eec4c2-b1c0-4cd1-b526-d3df6e95c925.png",
+  "hero": "hf_20261215_122608_2777af4e-768d-4a5e-bece-28071f40dd20.png",
+  "sim": "hf_20261215_122608_85037785-4396-4c36-8a30-725ce4881b42.png"
+ }}
