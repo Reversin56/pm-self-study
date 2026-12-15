@@ -231,7 +231,7 @@ ${bar2(used(s), cap(s))}
 <div class="simgrid">${ITEMS.filter(i => !s.shipped.includes(i.id)).map(i => card(s, i)).join('')}</div>
 <h3 style="margin-top:24px">Техника и команда</h3>
 <div class="simgrid">${TECH.map(i => card(s, i, true)).join('')}</div>
-<div class="nav2" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)"><button class="btn ghost sm" data-sim="restart">Начать заново</button><button class="btn acc" data-sim="end" ${ev ? 'disabled' : ''}>${ev ? 'Сначала решите событие' : `Завершить месяц ${s.m} →`}</button></div>
+<div class="nav2" style="position:sticky;bottom:var(--tabh,0px);background:var(--bg);padding:12px 0;border-top:1px solid var(--line)"><button class="btn ghost sm" data-sim="restart">Начать заново</button><button class="btn acc" data-sim="end" ${ev ? 'disabled' : ''}>${ev ? 'Сначала решите событие' : `Завершить месяц ${s.m} →`}</button></div>
 ${shippedList.length ? `<p class="note">Уже запущено: ${esc(shippedList.join(', '))}</p>` : ''}
 ${s.m > 1 ? charts(s) : ''}
 <div id="simconf"></div>`;
