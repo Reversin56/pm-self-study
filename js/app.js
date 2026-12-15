@@ -13,7 +13,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 
 /* ---------- state ---------- */
 const KEY = 'pm-selfstudy-v1';
-const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, last: null, t: 0});
+const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, name: '', last: null, t: 0});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
 let db = null, docRef = null, saveTimer = null, writing = false, pending = false;
@@ -41,6 +41,8 @@ const merge = (a, b) => {
   for (const k in o.quiz) if (!r.quiz[k] || o.quiz[k] > r.quiz[k]) r.quiz[k] = o.quiz[k];
   r.cards = Object.assign({}, o.cards, n.cards);
   r.sql = Object.assign({}, o.sql, n.sql);
+  r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
+  r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
   return r;
 };
 (async () => {
@@ -59,6 +61,8 @@ const merge = (a, b) => {
     if (!snap.exists && S.t) push();
   } catch (e) {}
 })();
+
+window.PM = {S: () => S, save: () => save(), merge: (a, b) => merge(a, b), set: v => { S = v; save(); }};
 
 /* ---------- helpers ---------- */
 const modProgress = m => { const n = m.lessons.filter(l => S.done[l.id]).length; return [n, m.lessons.length]; };
@@ -96,10 +100,10 @@ views.home = () => {
 <section class="hero">
 <div class="txt">
 <h1>Самоучитель Product Manager</h1>
-<p>${MODS.length} модулей и ${all} уроков: роль и обязанности PM, стратегия, исследования, метрики, запуск, инструменты и SQL, а также ML и AI/LLM для продакт-менеджера. После каждого урока короткая проверка, дальше кейсы, карточки и квиз.</p>
+<p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, инструменты и SQL, ML и AI/LLM, как обучается нейросеть, создание AI-агентов и внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 ${nx ? `<a class="btn" href="#l-${nx.id}">${done ? 'Продолжить' : 'Начать с первого урока'}</a>` : `<a class="btn" href="#quiz">Пройти итоговый квиз</a>`}
-<a class="btn ghost" href="#cases">Решать кейсы</a>
+<a class="btn ghost" href="#sim">Продакт-симулятор</a>
 </div>
 </div>
 <div class="mass">
@@ -122,6 +126,7 @@ ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'у
 </a>`; }).join('')}</div>
 <div class="sec"><h2>Тренировка</h2></div>
 <div class="tools">
+<a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
 <a class="tool" href="#cards"><span class="n">${due}</span><b>Карточки</b><span>к повторению сегодня из ${DECK.length}</span></a>
 <a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
 <a class="tool" href="#quiz"><span class="n">${POOL.length}</span><b>Квиз</b><span>вопросов в банке, 10 случайных за раз</span></a>
@@ -130,10 +135,23 @@ ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'у
 <a class="tool" href="#glossary"><span class="n">${D.terms.length}</span><b>Глоссарий</b><span>терминов с поиском</span></a>
 <a class="tool" href="#frameworks"><span class="n">${D.frameworks.length}</span><b>Фреймворки</b><span>что это, как применять, когда</span></a>
 </div>
-<div style="margin-top:40px" id="reset"><button class="btn ghost sm" data-act="reset1">Сбросить прогресс</button></div>`;
+${recBlock()}
+<div class="sec"><h2>Прогресс</h2></div>
+<p class="muted" style="margin-top:0">Прогресс хранится в этом браузере. Чтобы перенести его на другое устройство, скачайте файл и загрузите его там.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap" id="reset"><button class="btn ghost sm" data-act="exp">Скачать прогресс</button><label class="btn ghost sm" style="cursor:pointer">Загрузить из файла<input type="file" accept=".json,application/json" id="impf" hidden></label><button class="btn ghost sm" data-act="reset1">Сбросить прогресс</button></div><p class="note" id="impmsg"></p>`;
 };
 
+const plain = h => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+const LTEXT = LESSONS.map(l => ({l, t: plain(l.body + ' ' + (l.q || []).map(q => q[0]).join(' '))}));
+let lq = '';
+const lSearch = () => {
+  const q = lq.trim().toLowerCase(); if (q.length < 2) return '';
+  const r = LTEXT.map(x => { const tl = x.l.title.toLowerCase().includes(q), i = x.t.toLowerCase().indexOf(q); return {x, sc: (tl ? 2 : 0) + (i >= 0 ? 1 : 0), i}; }).filter(o => o.sc).sort((a, b) => b.sc - a.sc).slice(0, 30);
+  if (!r.length) return '<p class="muted">Ничего не найдено. Попробуйте другое слово или загляните в <a href="#glossary">глоссарий</a>.</p>';
+  return `<p class="note">Найдено уроков: ${r.length}</p><div class="side" style="max-width:760px">${r.map(({x, i}) => { const a = Math.max(0, i - 60), snip = i >= 0 ? (a ? '…' : '') + esc(x.t.slice(a, i)) + '<mark>' + esc(x.t.slice(i, i + q.length)) + '</mark>' + esc(x.t.slice(i + q.length, i + q.length + 90)) + '…' : ''; return `<a class="li" href="#l-${x.l.id}"><span class="dot ${S.done[x.l.id] ? 'done' : ''}"></span><span><b>${esc(x.l.title)}</b> <span class="muted">· ${esc(x.l.mod.title)}</span>${snip ? `<br><span class="muted" style="font-size:14px">${snip}</span>` : ''}</span></a>`; }).join('')}</div>`;
+};
 views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Отмечайте уроки изученными, прогресс сохраняется автоматически.</p>
+<div class="filters" style="margin-top:14px"><input class="search" id="lq" type="search" placeholder="Поиск по урокам: retention, агент, RICE, переговоры…" value="${esc(lq)}" aria-label="Поиск по урокам"></div><div id="lres">${lSearch()}</div>
 ${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
 <div class="sec" style="margin-top:36px"><h2 style="font-size:32px"><a href="#m-${m.id}" style="text-decoration:none">${i + 1}. ${esc(m.title)}</a></h2><span class="muted">${a}/${b}</span></div>
 <div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`;
@@ -174,6 +192,55 @@ ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${
 </article>
 <aside class="side"><div class="box"><b style="padding:0 10px">${esc(m.title)}</b>${m.lessons.map(x => `<a class="li ${x.id === id ? 'cur' : ''}" href="#l-${x.id}"><span class="dot ${S.done[x.id] ? 'done' : ''}"></span><span>${esc(x.title)}</span></a>`).join('')}</div></aside>
 </div>`;
+};
+
+/* recommendations based on exam and quizzes */
+const weakMods = () => {
+  const by = (S.exam && S.exam.by) || {};
+  return MODS.map(m => { const [a, b] = modProgress(m); const ex = by[m.id]; const qa = m.lessons.flatMap(l => (l.q || []).map((q, i) => [S.qa[l.id + ':' + i], q[2]])).filter(x => x[0] != null); const qp = qa.length ? qa.filter(x => x[0] === x[1]).length / qa.length : null;
+    const sc = ex != null ? ex : qp; return {m, sc, done: a / b}; }).filter(x => x.sc != null && x.sc < 0.7).sort((a, b) => a.sc - b.sc).slice(0, 3);
+};
+const recBlock = () => {
+  const w = weakMods();
+  if (!w.length) return S.exam && S.exam.best ? '' : `<div class="sec"><h2>Итоговый экзамен</h2></div><div class="qcard" style="max-width:760px"><p style="margin:0 0 12px">30 вопросов по всем модулям. По результату получите разбор слабых тем, а при 80% и выше сертификат.</p><a class="btn acc" href="#exam">Сдать экзамен</a></div>`;
+  return `<div class="sec"><h2>Рекомендации</h2><span class="muted">по результатам экзамена и проверочных вопросов</span></div><div class="grid">${w.map(x => { const l = x.m.lessons.find(l => !S.done[l.id]) || x.m.lessons[0]; return `<a class="mod" href="#l-${l.id}"><span class="muted" style="font-size:14px">Верных ответов ${Math.round(x.sc * 100)}%</span><h3>${esc(x.m.title)}</h3><p>Повторите: ${esc(l.title)}</p></a>`; }).join('')}</div>`;
+};
+
+/* exam */
+let ex = null;
+const EXN = 30;
+const exStart = () => {
+  const per = Math.ceil(EXN / MODS.length), picked = [];
+  MODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
+  ex = {items: shuffle(picked).slice(0, EXN).map(q => ({...q, order: shuffle(q.o.map((_, i) => i)), pick: null})), i: 0, done: false};
+};
+views.exam = () => {
+  if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">${EXN} вопросов из всех ${MODS.length} модулей. Ответы и разбор покажем в конце. Порог для сертификата: 80%.</p>
+${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best}%</b><span>лучший результат</span></div><div class="stat"><b>${S.exam.last}%</b><span>последний</span></div><div class="stat"><b>${S.exam.n || 1}</b><span>попыток</span></div></div>` : ''}
+<button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}<div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>`;
+  if (ex.done) return exResult();
+  const x = ex.items[ex.i];
+  return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><div class="qhead"><span class="muted">Вопрос ${ex.i + 1} из ${ex.items.length} · ${esc(x.lesson.mod.title)}</span><span class="muted">Ответов: ${ex.items.filter(y => y.pick != null).length}</span></div>${bar(ex.i, ex.items.length)}
+<div class="qcard"><div class="q">${esc(x.q)}</div><div class="opts">${x.order.map(j => `<button class="opt ${x.pick === j ? 'right' : ''}" style="${x.pick === j ? 'border-color:var(--ink);background:var(--card)' : ''}" data-act="exp1" data-j="${j}">${esc(x.o[j])}</button>`).join('')}</div></div>
+<div class="nav2">${ex.i ? '<button class="btn ghost" data-act="exprev">← Назад</button>' : '<span></span>'}<button class="btn ${x.pick != null ? '' : 'ghost'}" data-act="exnext" ${x.pick == null ? 'disabled' : ''}>${ex.i + 1 < ex.items.length ? 'Дальше →' : 'Завершить экзамен'}</button></div></div>`;
+};
+let exCert = false;
+const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
+<input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>.</p>
+<p class="muted">${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.</p>
+<p class="muted">${new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'})}</p></div><div class="row noprint" style="margin-top:12px"><button class="btn" data-act="exprint">Распечатать или сохранить в PDF</button></div>`;
+const exResult = () => {
+  const n = ex.items.length, ok = ex.items.filter(x => x.pick === x.a).length, pct = Math.round(ok / n * 100);
+  const by = {};
+  ex.items.forEach(x => { by[x.mod] = by[x.mod] || [0, 0]; by[x.mod][1]++; if (x.pick === x.a) by[x.mod][0]++; });
+  const wrong = ex.items.filter(x => x.pick !== x.a);
+  return `<div style="max-width:860px"><h1>Результат экзамена</h1>
+<div class="takeaway"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="score">${pct}%</div><div><h3 style="margin:0">${pct >= 80 ? 'Экзамен сдан!' : pct >= 60 ? 'Почти получилось' : 'Есть пробелы'}</h3><p style="margin:.3em 0 0">${ok} из ${n} верно. ${pct >= 80 ? 'Сертификат доступен ниже.' : 'Для сертификата нужно 80%. Повторите слабые темы и попробуйте снова.'}</p></div></div></div>
+<h3 style="margin-top:28px">Результат по модулям</h3>
+<div class="bars">${MODS.filter(m => by[m.id]).map(m => { const [a, b] = by[m.id], p = Math.round(a / b * 100); return `<div><span><a href="#m-${m.id}">${esc(m.title)}</a></span><span style="display:flex;align-items:center;gap:8px"><i style="width:${Math.max(p, 2) * 0.8}%;min-width:2px;padding:0;height:16px;${p < 70 ? 'background:var(--bad)' : ''}"></i><small class="muted">${a}/${b}</small></span></div>`; }).join('')}</div>
+${wrong.length ? `<h3 style="margin-top:28px">Разбор ошибок</h3>${wrong.map(x => `<div class="qcard"><div class="q">${esc(x.q)}</div><div class="why"><b class="no">Ваш ответ:</b> ${esc(x.o[x.pick])}<br><b class="ok">Верно:</b> ${esc(x.o[x.a])}. ${esc(x.w)}</div><p class="note"><a href="#l-${x.lesson.id}">Урок: ${esc(x.lesson.title)}</a></p></div>`).join('')}` : ''}
+${pct >= 80 || (S.exam.best >= 80) ? `<h3 style="margin-top:28px">Сертификат</h3>${cert()}` : ''}
+<div class="nav2"><button class="btn acc" data-act="exgo">Пройти заново</button><a class="btn ghost" href="#home">На главную: рекомендации</a></div></div>`;
 };
 
 /* glossary */
@@ -309,16 +376,19 @@ function route(keepScroll) {
   else if (h.startsWith('m-')) { html = views.m(h.slice(2)); top = 'learn'; }
   else if (h.startsWith('c-')) { html = views.c(h.slice(2)); top = 'cases'; }
   else if (h === 'sql') { html = views.sql(); top = 'sql'; }
+  else if (h === 'exam') { html = views.exam(); top = 'exam'; }
+  else if (h === 'sim') { html = '<div data-widget="sim"></div>'; top = 'sim'; }
   else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
   else if (views[h]) html = views[h]();
   else { html = views.home(); top = 'home'; }
   app.innerHTML = html;
+  if (window.mountWidgets) mountWidgets(app);
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
   const on = document.querySelector('#nav a.on'); if (on) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
   if (!keepScroll) window.scrollTo(0, 0);
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
-window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; route(); });
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; if (location.hash === '#exam' && ex && ex.done) ex = null; route(); });
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -351,6 +421,25 @@ document.addEventListener('click', e => {
   else if (act === 'reset1') { $('#reset').innerHTML = '<span>Удалить весь прогресс: уроки, кейсы, карточки и квизы? </span><button class="btn acc sm" data-act="reset2">Да, сбросить</button> <button class="btn ghost sm" data-act="reset0">Отмена</button>'; }
   else if (act === 'reset0') { rerender(); }
   else if (act === 'reset2') { S = blank(); fcQ = null; save(); route(); }
+  else if (act === 'exp') {
+    let sim = null; try { sim = JSON.parse(localStorage.getItem('pm-sim-v1')); } catch (err) {}
+    const blob = new Blob([JSON.stringify({app: 'pm-selfstudy', v: 1, saved: new Date().toISOString(), progress: S, sim}, null, 1)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pm-progress-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  else if (act === 'exgo') { exStart(); exCert = false; route(); }
+  else if (act === 'excert') { exCert = true; rerender(); }
+  else if (act === 'exp1') { ex.items[ex.i].pick = +t.dataset.j; rerender(); }
+  else if (act === 'exprev') { ex.i--; rerender(); }
+  else if (act === 'exnext') {
+    if (ex.i + 1 < ex.items.length) { ex.i++; route(); return; }
+    ex.done = true;
+    const n = ex.items.length, ok = ex.items.filter(x => x.pick === x.a).length, pct = Math.round(ok / n * 100), by = {};
+    ex.items.forEach(x => { by[x.mod] = by[x.mod] || [0, 0]; by[x.mod][1]++; if (x.pick === x.a) by[x.mod][0]++; });
+    const prev = S.exam || {};
+    S.exam = {best: Math.max(prev.best || 0, pct), last: pct, n: (prev.n || 0) + 1, date: pct >= (prev.best || 0) ? Date.now() : prev.date, by: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v[0] / v[1]]))};
+    save(); route();
+  }
+  else if (act === 'exprint') { window.print(); }
 });
 const fcAnswer = yes => {
   const c = fcQ.shift(); if (!c) return;
@@ -365,10 +454,27 @@ document.addEventListener('keydown', e => {
   else if (fcFlip && e.key === '1') fcAnswer(false);
   else if (fcFlip && e.key === '2') fcAnswer(true);
 });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'impf' || !e.target.files[0]) return;
+  const f = e.target.files[0], rd = new FileReader();
+  rd.onload = () => {
+    const msg = t => { const m = $('#impmsg'); if (m) m.textContent = t; };
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || d.app !== 'pm-selfstudy' || !d.progress) throw new Error('bad');
+      S = merge(Object.assign(blank(), S, {t: 0}), Object.assign(blank(), d.progress, {t: 1}));
+      if (d.sim) try { localStorage.setItem('pm-sim-v1', JSON.stringify(d.sim)); } catch (err) {}
+      fcQ = null; save(); route(); msg('Прогресс загружен и объединён с текущим.');
+    } catch (err) { msg('Не удалось прочитать файл. Нужен файл, скачанный кнопкой «Скачать прогресс».'); }
+  };
+  rd.readAsText(f);
+});
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'gq') { gq = t.value; $('#glist').innerHTML = gList(); }
   else if (t.id === 'mq') { mq = t.value; $('#mlist').innerHTML = mList(); }
+  else if (t.id === 'certname') { S.name = t.value; save(); }
+  else if (t.id === 'lq') { lq = t.value; $('#lres').innerHTML = lSearch(); }
   else if (t.dataset.act === 'calc') calcRun(+t.dataset.i);
 });
 
