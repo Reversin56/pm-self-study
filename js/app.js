@@ -99,6 +99,7 @@ views.home = () => {
   return `
 <section class="hero">
 <div class="txt">
+<img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
 <p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, инструменты и SQL, ML и AI/LLM, как обучается нейросеть, создание AI-агентов и внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -120,6 +121,7 @@ ${nx ? `<a class="btn" href="#l-${nx.id}">Дальше: ${esc(nx.title)}</a>` : 
 <div class="sec"><h2>Программа</h2><span class="muted">Рекомендуемый порядок: слева направо</span></div>
 <div class="grid">${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
 <a class="mod ${m.id}" href="#m-${m.id}">
+<img class="mimg" src="img/${m.id}.webp" alt="" loading="lazy" width="800" height="603">
 <span class="muted" style="font-size:14px">Модуль ${i + 1} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</span>
 <h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
 ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'уроков', 'уроков')}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
@@ -160,6 +162,7 @@ views.m = id => {
   const m = MODS.find(x => x.id === id); if (!m) return views.home();
   const [a, b] = modProgress(m);
   return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><span>${esc(m.title)}</span></div>
+<img class="banner" src="img/${m.id}.webp" alt="" width="800" height="603">
 <h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px">${esc(m.short)}</p>
 <div style="max-width:420px;margin:16px 0 28px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
 <div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted" style="font-size:14px">Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
