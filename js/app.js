@@ -94,17 +94,19 @@ views.home = () => {
   const done = totalDone(), all = LESSONS.length, pct = Math.round(done / all * 100);
   const nx = nextLesson();
   const casesDone = D.cases.filter(c => S.cases[c.id]).length;
-  const due = DECK.filter(cardDue).length;
+  const due = DECK.filter(c => S.cards[c.id] && cardDue(c)).length;
   const best = S.quiz.all;
   return `
 <section class="hero">
 <div class="txt">
+<img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
 <p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, инструменты и SQL, ML и AI/LLM, как обучается нейросеть, создание AI-агентов и внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
-${nx ? `<a class="btn" href="#l-${nx.id}">${done ? 'Продолжить' : 'Начать с первого урока'}</a>` : `<a class="btn" href="#quiz">Пройти итоговый квиз</a>`}
+${nx ? `<a class="btn acc" href="#l-${nx.id}">${done ? 'Продолжить обучение' : 'Начать с первого урока'} →</a>` : `<a class="btn acc" href="#exam">Сдать итоговый экзамен</a>`}
 <a class="btn ghost" href="#sim">Продакт-симулятор</a>
 </div>
+${nx ? `<p class="note" style="margin:0">Следующий урок: <b>${esc(nx.title)}</b> · ${esc(nx.mod.title)}, ${nx.min} мин</p>` : ''}
 </div>
 <div class="mass">
 <div><div class="lbl">Пройдено уроков</div><div class="big">${pct}%</div></div>
@@ -114,12 +116,13 @@ ${nx ? `<a class="btn" href="#l-${nx.id}">${done ? 'Продолжить' : 'Н�
 <div><b>${learned()}</b><span>карточек выучено</span></div>
 <div><b>${best != null ? best + '/10' : '—'}</b><span>лучший квиз</span></div>
 </div>
-${nx ? `<a class="btn" href="#l-${nx.id}">Дальше: ${esc(nx.title)}</a>` : '<span class="lbl">Все уроки пройдены. Отличная работа!</span>'}
+${due ? `<a class="btn" href="#cards">Повторить карточки: ${due}</a>` : ''}${nx ? '' : '<span class="lbl">Все уроки пройдены. Отличная работа!</span>'}
 </div>
 </section>
 <div class="sec"><h2>Программа</h2><span class="muted">Рекомендуемый порядок: слева направо</span></div>
 <div class="grid">${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
-<a class="mod ${m.id}" href="#m-${m.id}">
+<a class="mod hasimg ${m.id}" href="#m-${m.id}">
+<img class="mimg" src="img/${m.id}.webp" alt="" loading="lazy" width="800" height="603">
 <span class="muted" style="font-size:14px">Модуль ${i + 1} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</span>
 <h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
 ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'уроков', 'уроков')}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
@@ -127,7 +130,7 @@ ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'у
 <div class="sec"><h2>Тренировка</h2></div>
 <div class="tools">
 <a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
-<a class="tool" href="#cards"><span class="n">${due}</span><b>Карточки</b><span>к повторению сегодня из ${DECK.length}</span></a>
+<a class="tool" href="#cards"><span class="n">${due || DECK.length}</span><b>Карточки</b><span>${due ? 'к повторению сегодня' : 'терминов, метрик и фреймворков'}</span></a>
 <a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
 <a class="tool" href="#quiz"><span class="n">${POOL.length}</span><b>Квиз</b><span>вопросов в банке, 10 случайных за раз</span></a>
 <a class="tool" href="#sql"><span class="n">${Object.keys(S.sql || {}).length}/${D.sql.tasks.length}</span><b>SQL-тренажёр</b><span>задач решено на настоящей базе</span></a>
@@ -156,14 +159,20 @@ ${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
 <div class="sec" style="margin-top:36px"><h2 style="font-size:32px"><a href="#m-${m.id}" style="text-decoration:none">${i + 1}. ${esc(m.title)}</a></h2><span class="muted">${a}/${b}</span></div>
 <div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`;
 
+const mNext = m => MODS[MODS.indexOf(m) + 1];
 views.m = id => {
   const m = MODS.find(x => x.id === id); if (!m) return views.home();
   const [a, b] = modProgress(m);
+  const nxm = m.lessons.find(l => !S.done[l.id]);
   return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><span>${esc(m.title)}</span></div>
-<h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px">${esc(m.short)}</p>
-<div style="max-width:420px;margin:16px 0 28px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
-<div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted" style="font-size:14px">Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
-<div class="nav2"><a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a></div>`;
+<div class="mhead"><div>
+<p class="muted" style="margin:0 0 6px">Модуль ${MODS.indexOf(m) + 1} из ${MODS.length} · ${m.lessons.length} ${plural(m.lessons.length, 'урок', 'урока', 'уроков')} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</p>
+<h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px;margin:0">${esc(m.short)}</p>
+<div style="max-width:420px;margin:16px 0 18px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
+<div class="row" style="display:flex;gap:10px;flex-wrap:wrap">${nxm ? `<a class="btn acc" href="#l-${nxm.id}">${a ? 'Продолжить: ' + esc(nxm.title) : 'Начать модуль'} →</a>` : `<a class="btn acc" href="#quiz-${m.id}">Пройти квиз по модулю</a>`}${nxm ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}</div>
+</div><img src="img/${m.id}.webp" alt="" width="800" height="603"></div>
+<div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted lnum" style="font-size:14px"><span class="dot ${S.done[l.id] ? 'done' : ''}" style="margin:0"></span>Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
+${mNext(m) ? `<div class="nav2"><span></span><a class="btn ghost" href="#m-${mNext(m).id}">Следующий модуль: ${esc(mNext(m).title)} →</a></div>` : ''}`;
 };
 
 const qBlock = (key, q, i) => {
@@ -181,14 +190,20 @@ views.l = id => {
   const idx = LESSONS.findIndex(x => x.id === id); if (idx < 0) return views.home();
   const l = LESSONS[idx], m = l.mod, prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
   if (S.last !== id) { S.last = id; save(); }
+  const li = m.lessons.findIndex(x => x.id === id);
+  const nextHref = next ? (next.mod === m ? '#l-' + next.id : '#m-' + next.mod.id) : '#exam';
+  const nextLbl = next ? (next.mod === m ? 'Следующий урок' : 'Следующий модуль') : 'К итоговому экзамену';
   return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><a href="#m-${m.id}">${esc(m.title)}</a></div>
 <div class="lesson"><article>
+<div class="readbar" aria-hidden="true"><i></i></div>
 <h1 style="font-size:clamp(32px,5vw,48px)">${esc(l.title)}</h1>
-<p class="muted">${l.min} мин чтения</p>
+<div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${l.min} мин чтения</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
 <div class="body">${l.body}</div>
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
-<div class="donebar">${S.done[id] ? `<button class="btn good" data-act="undone" data-id="${id}">Урок изучен ✓</button>` : `<button class="btn acc" data-act="done" data-id="${id}">Отметить изученным</button>`}</div>
-<div class="nav2">${prev ? `<a class="btn ghost" href="#l-${prev.id}">← ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#l-${next.id}">${esc(next.title)} →</a>` : `<a class="btn" href="#quiz">К итоговому квизу →</a>`}</div>
+<div class="endbar">${prev ? `<a class="btn ghost" href="#l-${prev.id}" title="${esc(prev.title)}">← Назад</a>` : '<span></span>'}<div class="r">${!next || next.mod !== m ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}${S.done[id]
+  ? `<button class="btn good" data-act="undone" data-id="${id}" title="Снять отметку">Изучен ✓</button><a class="btn" href="${nextHref}">${nextLbl} →</a>`
+  : `<button class="btn acc" data-act="donenext" data-id="${id}" data-go="${nextHref}">Изучено, ${nextLbl.toLowerCase()} →</button>`}</div></div>
+${next ? `<p class="note" style="text-align:right">Дальше: ${esc(next.title)}${next.mod !== m ? ' · модуль «' + esc(next.mod.title) + '»' : ''}</p>` : ''}
 </article>
 <aside class="side"><div class="box"><b style="padding:0 10px">${esc(m.title)}</b>${m.lessons.map(x => `<a class="li ${x.id === id ? 'cur' : ''}" href="#l-${x.id}"><span class="dot ${S.done[x.id] ? 'done' : ''}"></span><span>${esc(x.title)}</span></a>`).join('')}</div></aside>
 </div>`;
@@ -328,14 +343,14 @@ views.cards = () => {
   const pool = DECK.filter(c => fcDeck === 'Все' || c.k === fcDeck);
   const lrn = pool.filter(c => S.cards[c.id] && S.cards[c.id].b >= 3).length;
   const seen = pool.filter(c => S.cards[c.id]).length;
-  const due = pool.filter(cardDue).length;
+  const due = pool.filter(c => S.cards[c.id] && cardDue(c)).length, fresh = pool.length - seen;
   const c = fcQ[0];
   return `<div class="fc-wrap"><h1>Карточки</h1><p class="muted">Интервальное повторение: то, что помните, вернётся через 1, 3, 7, 16 и 35 дней, а то, что забыли, повторится сегодня.</p>
 <div class="chips" style="margin:14px 0">${fcCats.map(k => `<button class="chip ${k === fcDeck ? 'on' : ''}" data-act="fdeck" data-c="${k}">${k}</button>`).join('')}</div>
-<div class="stats"><div class="stat"><b>${due}</b><span>к повторению</span></div><div class="stat"><b>${seen}/${pool.length}</b><span>уже видели</span></div><div class="stat"><b>${lrn}</b><span>выучено</span></div></div>
+<div class="stats"><div class="stat"><b>${fresh}</b><span>новых</span></div><div class="stat"><b>${due}</b><span>повторить сегодня</span></div><div class="stat"><b>${lrn}/${pool.length}</b><span>выучено</span></div></div>
 ${c ? (fcFlip ? `<div class="fc back"><div class="muted" style="font-size:13px">${esc(c.src)} · ${esc(c.k)}</div><div class="bk"><b>${esc(c.f)}</b>${c.html ? c.b : esc(c.b)}</div></div>
-<div class="fc-act"><button class="btn bad" data-act="fno">Не помню <span class="muted" style="font-weight:400">(1)</span></button><button class="btn good" data-act="fyes">Помню <span class="muted" style="font-weight:400">(2)</span></button></div>`
-: `<button class="fc" data-act="flip"><span class="hint">${esc(c.src)} · вспомните определение</span><span class="front">${esc(c.f)}</span><span class="hint">Нажмите или пробел, чтобы перевернуть</span></button>`)
+<div class="fc-act"><button class="btn bad" data-act="fno">Не помню <span class="muted kbdh" style="font-weight:400">(1)</span></button><button class="btn good" data-act="fyes">Помню <span class="muted kbdh" style="font-weight:400">(2)</span></button></div>`
+: `<button class="fc" data-act="flip"><span class="hint">${esc(c.src)} · вспомните определение</span><span class="front">${esc(c.f)}</span><span class="hint">Нажмите<span class="kbd"> или пробел</span>, чтобы перевернуть</span></button>`)
 + `<p class="note center">В этой сессии осталось: ${fcQ.length}</p>`
 : `<div class="qcard center"><h3>На сегодня всё повторено</h3><p class="muted">Возвращайтесь завтра или выберите другую колоду.</p><button class="btn ghost" data-act="fextra">Повторить ещё 10 случайных</button></div>`}
 </div>`;
@@ -351,7 +366,7 @@ views.quiz = scope => {
   scope = scope || 'all';
   if (!qz || qz.scope !== scope) qzStart(scope);
   const title = scope === 'all' ? 'Итоговый квиз' : 'Квиз: ' + (MODS.find(m => m.id === scope) || {}).title;
-  const picker = `<div class="chips" style="margin:12px 0 20px"><a class="chip ${scope === 'all' ? 'on' : ''}" href="#quiz" style="text-decoration:none;display:inline-flex;align-items:center">Все темы</a>${MODS.map(m => `<a class="chip ${scope === m.id ? 'on' : ''}" href="#quiz-${m.id}" style="text-decoration:none;display:inline-flex;align-items:center">${esc(m.title)}</a>`).join('')}</div>`;
+  const picker = `<div class="chips scrollx" style="margin:12px 0 20px"><a class="chip ${scope === 'all' ? 'on' : ''}" href="#quiz" style="text-decoration:none;display:inline-flex;align-items:center">Все темы</a>${MODS.map(m => `<a class="chip ${scope === m.id ? 'on' : ''}" href="#quiz-${m.id}" style="text-decoration:none;display:inline-flex;align-items:center">${esc(m.title)}</a>`).join('')}</div>`;
   if (qz.i >= qz.items.length) {
     const sc = qz.items.filter(x => x.pick === x.a).length;
     const wrong = qz.items.filter(x => x.pick !== x.a);
@@ -369,6 +384,10 @@ ${x.pick != null ? `<div class="nav2"><span></span><button class="btn" data-act=
 };
 
 /* ---------- router ---------- */
+const GROUPS = {practice: [['cases', 'Кейсы'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
+const lastSub = {};
+const readbar = () => { const r = document.querySelector('.readbar i'); if (!r) return; const art = document.querySelector('.lesson article'); const h = art.offsetTop + art.offsetHeight - innerHeight; r.style.width = Math.min(100, Math.max(0, h > 0 ? scrollY / h * 100 : 100)) + '%'; };
+addEventListener('scroll', readbar, {passive: true});
 function route(keepScroll) {
   const h = (location.hash || '#home').slice(1);
   let html, top = h;
@@ -381,10 +400,15 @@ function route(keepScroll) {
   else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
   else if (views[h]) html = views[h]();
   else { html = views.home(); top = 'home'; }
+  const grp = Object.keys(GROUPS).find(g => GROUPS[g].some(x => x[0] === top));
+  if (grp) { lastSub[grp] = h; const exact = GROUPS[grp].some(x => h === x[0] || (x[0] === 'quiz' && h.startsWith('quiz'))); if (exact) html = `<nav class="subnav" aria-label="${grp === 'practice' ? 'Практика' : 'Справочник'}">${GROUPS[grp].map(x => `<a href="#${x[0]}" class="${x[0] === top ? 'on' : ''}">${x[1]}</a>`).join('')}</nav>` + html; }
   app.innerHTML = html;
   if (window.mountWidgets) mountWidgets(app);
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
-  const on = document.querySelector('#nav a.on'); if (on) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  const navTop = grp || top;
+  document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.r === navTop); if (GROUPS[a.dataset.r]) a.setAttribute('href', '#' + (lastSub[a.dataset.r] || GROUPS[a.dataset.r][0][0])); if (a.dataset.r === navTop) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const pct = Math.round(totalDone() / LESSONS.length * 100), hp = $('#hdrprog');
+  if (hp) { hp.style.setProperty('--p', pct); hp.innerHTML = `<span class="ring"></span><span>${pct}%</span>`; hp.title = `Пройдено ${totalDone()} из ${LESSONS.length} уроков`; }
+  readbar();
   if (!keepScroll) window.scrollTo(0, 0);
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
@@ -395,6 +419,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act;
   if (act === 'qa') { S.qa[t.dataset.k] = +t.dataset.j; save(); rerender(); }
+  else if (act === 'donenext') { S.done[t.dataset.id] = Date.now(); save(); if (location.hash === t.dataset.go) rerender(); else location.hash = t.dataset.go; }
   else if (act === 'done') { S.done[t.dataset.id] = Date.now(); save(); rerender(); }
   else if (act === 'undone') { delete S.done[t.dataset.id]; save(); rerender(); }
   else if (act === 'gc') { gc = t.dataset.c; rerender(); }

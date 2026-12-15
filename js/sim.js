@@ -210,11 +210,12 @@ ${shippedRows ? `<h4>Что вы запустили и каким был нас�
 };
 const view = () => {
   const s = S;
-  if (s.over) return `<h1>Продакт-симулятор</h1>${review(s)}`;
+  if (s.over) return `<img class="banner" src="img/sim.webp" alt="" width="800" height="448"><h1>Продакт-симулятор</h1>${review(s)}`;
   const ev = s.event && EVENTS[s.event.id];
   const free = cap(s) - used(s);
   const shippedList = s.shipped.map(id => ITEMS.find(i => i.id === id).n);
-  return `<h1>Продакт-симулятор</h1>
+  return `<img class="banner" src="img/sim.webp" alt="" width="800" height="448">
+<h1>Продакт-симулятор</h1>
 <p class="muted" style="max-width:760px">Вы PM приложения-трекера привычек «Ритм» по подписке за 699 ₽ в месяц. Впереди 12 месяцев. Цель: вырастить выручку (MRR), не потеряв деньги, команду и доверие CEO. Каждый месяц распределяйте ёмкость команды по инициативам. Настоящий эффект фич заранее неизвестен: в карточках указан разброс оценок команды.</p>
 <div class="simhead"><span class="big" style="font-size:56px">${s.m}<small style="font-size:24px">/12</small></span><span class="muted">месяц</span></div>
 ${kpis(s)}
@@ -230,7 +231,7 @@ ${bar2(used(s), cap(s))}
 <div class="simgrid">${ITEMS.filter(i => !s.shipped.includes(i.id)).map(i => card(s, i)).join('')}</div>
 <h3 style="margin-top:24px">Техника и команда</h3>
 <div class="simgrid">${TECH.map(i => card(s, i, true)).join('')}</div>
-<div class="nav2" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)"><button class="btn ghost sm" data-sim="restart">Начать заново</button><button class="btn acc" data-sim="end" ${ev ? 'disabled' : ''}>${ev ? 'Сначала решите событие' : `Завершить месяц ${s.m} →`}</button></div>
+<div class="nav2" style="position:sticky;bottom:var(--tabh,0px);background:var(--bg);padding:12px 0;border-top:1px solid var(--line)"><button class="btn ghost sm" data-sim="restart">Начать заново</button><button class="btn acc" data-sim="end" ${ev ? 'disabled' : ''}>${ev ? 'Сначала решите событие' : `Завершить месяц ${s.m} →`}</button></div>
 ${shippedList.length ? `<p class="note">Уже запущено: ${esc(shippedList.join(', '))}</p>` : ''}
 ${s.m > 1 ? charts(s) : ''}
 <div id="simconf"></div>`;
