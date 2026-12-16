@@ -13,7 +13,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 
 /* ---------- state ---------- */
 const KEY = 'pm-selfstudy-v1';
-const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, name: '', last: null, t: 0});
+const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, proj: null, name: '', last: null, t: 0});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
 let db = null, docRef = null, saveTimer = null, writing = false, pending = false;
@@ -43,6 +43,7 @@ const merge = (a, b) => {
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
   r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
+  if (n.proj || o.proj) { const a = o.proj || {}, b = n.proj || {}; r.proj = Object.assign({}, a, b, {f: Object.assign({}, a.f, b.f), r: Object.assign({}, a.r, b.r)}); }
   return r;
 };
 (async () => {
@@ -101,7 +102,7 @@ views.home = () => {
 <div class="txt">
 <img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
-<p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, инструменты и SQL, ML и AI/LLM, как обучается нейросеть, создание AI-агентов и внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, кейсы, карточки и квиз.</p>
+<p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, рост продукта, инструменты и SQL, ML и AI/LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, итоговый проект, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 ${nx ? `<a class="btn acc" href="#l-${nx.id}">${done ? 'Продолжить обучение' : 'Начать с первого урока'} →</a>` : `<a class="btn acc" href="#exam">Сдать итоговый экзамен</a>`}
 <a class="btn ghost" href="#sim">Продакт-симулятор</a>
@@ -130,6 +131,7 @@ ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'у
 <div class="sec"><h2>Тренировка</h2></div>
 <div class="tools">
 <a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
+${(() => { const x = window.W && W.projectStats ? W.projectStats() : null, on = x && x.got; return `<a class="tool" href="#project"><span class="n">${on ? Math.round(x.got / x.total * 100) + '%' : '10'}</span><b>Итоговый проект</b><span>${on ? 'кейса для портфолио готово' : 'шагов: продуктовый кейс для портфолио'}</span></a>`; })()}
 <a class="tool" href="#cards"><span class="n">${due || DECK.length}</span><b>Карточки</b><span>${due ? 'к повторению сегодня' : 'терминов, метрик и фреймворков'}</span></a>
 <a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
 <a class="tool" href="#quiz"><span class="n">${POOL.length}</span><b>Квиз</b><span>вопросов в банке, 10 случайных за раз</span></a>
@@ -242,7 +244,7 @@ ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best
 let exCert = false;
 const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
 <input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>.</p>
-<p class="muted">${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.</p>
+<p class="muted">${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.</p>
 <p class="muted">${new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'})}</p></div><div class="row noprint" style="margin-top:12px"><button class="btn" data-act="exprint">Распечатать или сохранить в PDF</button></div>`;
 const exResult = () => {
   const n = ex.items.length, ok = ex.items.filter(x => x.pick === x.a).length, pct = Math.round(ok / n * 100);
@@ -384,7 +386,7 @@ ${x.pick != null ? `<div class="nav2"><span></span><button class="btn" data-act=
 };
 
 /* ---------- router ---------- */
-const GROUPS = {practice: [['cases', 'Кейсы'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
+const GROUPS = {practice: [['project', 'Проект'], ['cases', 'Кейсы'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
 const lastSub = {};
 const readbar = () => { const r = document.querySelector('.readbar i'); if (!r) return; const art = document.querySelector('.lesson article'); const h = art.offsetTop + art.offsetHeight - innerHeight; r.style.width = Math.min(100, Math.max(0, h > 0 ? scrollY / h * 100 : 100)) + '%'; };
 addEventListener('scroll', readbar, {passive: true});
@@ -397,6 +399,7 @@ function route(keepScroll) {
   else if (h === 'sql') { html = views.sql(); top = 'sql'; }
   else if (h === 'exam') { html = views.exam(); top = 'exam'; }
   else if (h === 'sim') { html = '<div data-widget="sim"></div>'; top = 'sim'; }
+  else if (h === 'project') { html = '<div data-widget="project" class="projw"></div>'; top = 'project'; }
   else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
   else if (views[h]) html = views[h]();
   else { html = views.home(); top = 'home'; }
