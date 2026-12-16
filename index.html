@@ -306,6 +306,13 @@ html{scroll-padding-bottom:calc(var(--tabh) + 10px)}
 .fc .kbd{display:none}.kbdh{display:none}
 @media(hover:hover) and (pointer:fine){.fc .kbd,.kbdh{display:inline}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.projhead{margin-bottom:8px}.projhead img{max-height:240px;object-fit:contain}
+.projgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;margin-top:24px}
+@media(max-width:900px){.projgrid{grid-template-columns:minmax(0,1fr)}.projgrid .side .box{position:static}}
+.elab>.eli{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.elab .ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);gap:8px}.elab .ctl .ta{margin:0;padding:6px 10px}
+@media(max-width:600px){.elab .ctl{grid-template-columns:minmax(0,1fr)}}
+.projw{background:none!important;padding:0!important;margin:0!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -325,10 +332,12 @@ html{scroll-padding-bottom:calc(var(--tabh) + 10px)}
 <footer><div class="wrap"><span>Самоучитель Product Manager: роль, метрики, фреймворки, SQL и инструменты, ML и AI для PM.</span><span class="sync" id="sync">Прогресс сохраняется в этом браузере</span></div></footer>
 <script src="js/m1.js"></script>
 <script src="js/m2.js"></script>
+<script src="js/m11.js"></script>
 <script src="js/m4.js"></script>
 <script src="js/m3.js"></script>
 <script src="js/m5.js"></script>
 <script src="js/m6.js"></script>
+<script src="js/m12.js"></script>
 <script src="js/m7.js"></script>
 <script src="js/m9.js"></script>
 <script src="js/m10.js"></script>
@@ -339,6 +348,8 @@ html{scroll-padding-bottom:calc(var(--tabh) + 10px)}
 <script src="js/widgets.js"></script>
 <script src="js/widgets2.js"></script>
 <script src="js/widgets3.js"></script>
+<script src="js/widgets4.js"></script>
+<script src="js/project.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/app.js"></script>
 <script src="js/tg.js"></script>
