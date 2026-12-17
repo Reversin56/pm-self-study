@@ -3,7 +3,12 @@ const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 if (D.extraTerms) D.terms.push(...D.extraTerms);
+const TRACKS = {core: ['Основа PM', 'Ключевые навыки продакт-менеджера. Рекомендуемый порядок: слева направо.'], ai: ['Трек AI PM', 'Для тех, кто хочет работать с ML и AI-продуктами. Начинайте после основы.'], opt: ['Дополнительно', 'Необязательные модули под конкретные задачи. Не входят в итоговый экзамен.']};
+const TRACK_OF = {ml: 'ai', mathml: 'ai', ai: 'ai', agent: 'ai', build: 'ai', adopt: 'opt'};
+const trackOf = m => m.track || TRACK_OF[m.id] || 'core';
+D.modules = ['core', 'ai', 'opt'].flatMap(t => D.modules.filter(m => trackOf(m) === t));
 const MODS = D.modules;
+const byTrack = fn => Object.keys(TRACKS).map(t => { const ms = MODS.filter(m => trackOf(m) === t); return ms.length ? fn(t, ms) : ''; }).join('');
 const LESSONS = MODS.flatMap(m => m.lessons.map(l => ({...l, mod: m})));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const perm = (key, n) => { let h = 2166136261; for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = Math.abs(h) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -103,7 +108,7 @@ views.home = () => {
 <div class="txt">
 <img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
-<p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, рост продукта, инструменты и SQL, ML и AI/LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, итоговый проект, кейсы, карточки и квиз.</p>
+<p>${MODS.length} модулей и ${all} уроков. Основа PM: роль, стратегия, исследования, UX, метрики и эксперименты, запуск, техническая грамотность, рост, инструменты и SQL, софт-скиллы. Отдельный трек AI PM: ML, LLM, агенты, прототипы и evals. Внутри живые симуляции, продакт-симулятор, практические задания, итоговый проект, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 ${nx ? `<a class="btn acc" href="#l-${nx.id}">${done ? 'Продолжить обучение' : 'Начать с первого урока'} →</a>` : `<a class="btn acc" href="#exam">Сдать итоговый экзамен</a>`}
 <a class="btn ghost" href="#sim">Продакт-симулятор</a>
@@ -121,14 +126,14 @@ ${nx ? `<p class="note" style="margin:0">Следующий урок: <b>${esc(n
 ${due ? `<a class="btn" href="#cards">Повторить карточки: ${due}</a>` : ''}${nx ? '' : '<span class="lbl">Все уроки пройдены. Отличная работа!</span>'}
 </div>
 </section>
-<div class="sec"><h2>Программа</h2><span class="muted">Рекомендуемый порядок: слева направо</span></div>
-<div class="grid">${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+${byTrack((t, ms) => `<div class="sec"><h2>${TRACKS[t][0]}</h2><span class="muted">${TRACKS[t][1]}</span></div>
+<div class="grid">${ms.map(m => { const i = MODS.indexOf(m), [a, b] = modProgress(m); return `
 <a class="mod hasimg ${m.id}" href="#m-${m.id}">
 <img class="mimg" src="img/${m.id}.webp" alt="" loading="lazy" width="800" height="603">
 <span class="muted" style="font-size:14px">Модуль ${i + 1} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</span>
 <h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
 ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'уроков', 'уроков')}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
-</a>`; }).join('')}</div>
+</a>`; }).join('')}</div>`)}
 <div class="sec"><h2>Тренировка</h2></div>
 <div class="tools">
 <a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
@@ -159,9 +164,9 @@ const lSearch = () => {
 };
 views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Отмечайте уроки изученными, прогресс сохраняется автоматически.</p>
 <div class="filters" style="margin-top:14px"><input class="search" id="lq" type="search" placeholder="Поиск по урокам: retention, агент, RICE, переговоры…" value="${esc(lq)}" aria-label="Поиск по урокам"></div><div id="lres">${lSearch()}</div>
-${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+${byTrack((t, ms) => `<h2 class="trackh">${TRACKS[t][0]}</h2><p class="muted" style="margin:0">${TRACKS[t][1]}</p>${ms.map(m => { const i = MODS.indexOf(m), [a, b] = modProgress(m); return `
 <div class="sec" style="margin-top:36px"><h2 style="font-size:32px"><a href="#m-${m.id}" style="text-decoration:none">${i + 1}. ${esc(m.title)}</a></h2><span class="muted">${a}/${b}</span></div>
-<div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`;
+<div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`)}`;
 
 const mNext = m => MODS[MODS.indexOf(m) + 1];
 views.m = id => {
@@ -170,7 +175,7 @@ views.m = id => {
   const nxm = m.lessons.find(l => !S.done[l.id]);
   return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><span>${esc(m.title)}</span></div>
 <div class="mhead"><div>
-<p class="muted" style="margin:0 0 6px">Модуль ${MODS.indexOf(m) + 1} из ${MODS.length} · ${m.lessons.length} ${plural(m.lessons.length, 'урок', 'урока', 'уроков')} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</p>
+<p class="muted" style="margin:0 0 6px">${trackOf(m) !== 'core' ? `<span class="pill acc">${TRACKS[trackOf(m)][0]}</span> ` : ''}Модуль ${MODS.indexOf(m) + 1} из ${MODS.length} · ${m.lessons.length} ${plural(m.lessons.length, 'урок', 'урока', 'уроков')} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</p>
 <h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px;margin:0">${esc(m.short)}</p>
 <div style="max-width:420px;margin:16px 0 18px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">${nxm ? `<a class="btn acc" href="#l-${nxm.id}">${a ? 'Продолжить: ' + esc(nxm.title) : 'Начать модуль'} →</a>` : `<a class="btn acc" href="#quiz-${m.id}">Пройти квиз по модулю</a>`}${nxm ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}</div>
@@ -243,8 +248,8 @@ const recBlock = () => {
 let ex = null;
 const EXN = 30;
 const exStart = () => {
-  const per = Math.ceil(EXN / MODS.length), picked = [];
-  MODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
+  const EXMODS = MODS.filter(m => trackOf(m) !== 'opt'), per = Math.ceil(EXN / EXMODS.length), picked = [];
+  EXMODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
   ex = {items: shuffle(picked).slice(0, EXN).map(q => ({...q, order: shuffle(q.o.map((_, i) => i)), pick: null})), i: 0, done: false};
 };
 views.exam = () => {
