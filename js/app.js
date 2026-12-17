@@ -3,7 +3,12 @@ const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 if (D.extraTerms) D.terms.push(...D.extraTerms);
+const TRACKS = {core: ['Основа PM', 'Ключевые навыки продакт-менеджера. Рекомендуемый порядок: слева направо.'], ai: ['Трек AI PM', 'Для тех, кто хочет работать с ML и AI-продуктами. Начинайте после основы.'], opt: ['Дополнительно', 'Необязательные модули под конкретные задачи. Не входят в итоговый экзамен.']};
+const TRACK_OF = {ml: 'ai', mathml: 'ai', ai: 'ai', agent: 'ai', build: 'ai', adopt: 'opt'};
+const trackOf = m => m.track || TRACK_OF[m.id] || 'core';
+D.modules = ['core', 'ai', 'opt'].flatMap(t => D.modules.filter(m => trackOf(m) === t));
 const MODS = D.modules;
+const byTrack = fn => Object.keys(TRACKS).map(t => { const ms = MODS.filter(m => trackOf(m) === t); return ms.length ? fn(t, ms) : ''; }).join('');
 const LESSONS = MODS.flatMap(m => m.lessons.map(l => ({...l, mod: m})));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const perm = (key, n) => { let h = 2166136261; for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = Math.abs(h) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -13,7 +18,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 
 /* ---------- state ---------- */
 const KEY = 'pm-selfstudy-v1';
-const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, proj: null, name: '', last: null, t: 0});
+const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, tasks: {}, proj: null, name: '', last: null, t: 0});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
 let db = null, docRef = null, saveTimer = null, writing = false, pending = false;
@@ -40,6 +45,7 @@ const merge = (a, b) => {
   for (const k in o.cases) if (!r.cases[k] || (o.cases[k].best || 0) > (r.cases[k].best || 0)) r.cases[k] = o.cases[k];
   for (const k in o.quiz) if (!r.quiz[k] || o.quiz[k] > r.quiz[k]) r.quiz[k] = o.quiz[k];
   r.cards = Object.assign({}, o.cards, n.cards);
+  r.tasks = Object.assign({}, o.tasks, n.tasks);
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
   r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
@@ -102,7 +108,7 @@ views.home = () => {
 <div class="txt">
 <img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
-<p>${MODS.length} модулей и ${all} уроков: роль PM, стратегия, исследования, метрики, запуск, рост продукта, инструменты и SQL, ML и AI/LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI в компании. Внутри живые симуляции, продакт-симулятор, итоговый проект, кейсы, карточки и квиз.</p>
+<p>${MODS.length} модулей и ${all} уроков. Основа PM: роль, стратегия, исследования, UX, метрики и эксперименты, запуск, техническая грамотность, рост, инструменты и SQL, софт-скиллы. Отдельный трек AI PM: ML, LLM, агенты, прототипы и evals. Внутри живые симуляции, продакт-симулятор, практические задания, итоговый проект, кейсы, карточки и квиз.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 ${nx ? `<a class="btn acc" href="#l-${nx.id}">${done ? 'Продолжить обучение' : 'Начать с первого урока'} →</a>` : `<a class="btn acc" href="#exam">Сдать итоговый экзамен</a>`}
 <a class="btn ghost" href="#sim">Продакт-симулятор</a>
@@ -120,20 +126,21 @@ ${nx ? `<p class="note" style="margin:0">Следующий урок: <b>${esc(n
 ${due ? `<a class="btn" href="#cards">Повторить карточки: ${due}</a>` : ''}${nx ? '' : '<span class="lbl">Все уроки пройдены. Отличная работа!</span>'}
 </div>
 </section>
-<div class="sec"><h2>Программа</h2><span class="muted">Рекомендуемый порядок: слева направо</span></div>
-<div class="grid">${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+${byTrack((t, ms) => `<div class="sec"><h2>${TRACKS[t][0]}</h2><span class="muted">${TRACKS[t][1]}</span></div>
+<div class="grid">${ms.map(m => { const i = MODS.indexOf(m), [a, b] = modProgress(m); return `
 <a class="mod hasimg ${m.id}" href="#m-${m.id}">
 <img class="mimg" src="img/${m.id}.webp" alt="" loading="lazy" width="800" height="603">
 <span class="muted" style="font-size:14px">Модуль ${i + 1} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</span>
 <h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
 ${bar(a, b)}<div class="meta"><span>${a} из ${b} ${plural(b, 'урока', 'уроков', 'уроков')}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
-</a>`; }).join('')}</div>
+</a>`; }).join('')}</div>`)}
 <div class="sec"><h2>Тренировка</h2></div>
 <div class="tools">
 <a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
 ${(() => { const x = window.W && W.projectStats ? W.projectStats() : null, on = x && x.got; return `<a class="tool" href="#project"><span class="n">${on ? Math.round(x.got / x.total * 100) + '%' : '10'}</span><b>Итоговый проект</b><span>${on ? 'кейса для портфолио готово' : 'шагов: продуктовый кейс для портфолио'}</span></a>`; })()}
 <a class="tool" href="#cards"><span class="n">${due || DECK.length}</span><b>Карточки</b><span>${due ? 'к повторению сегодня' : 'терминов, метрик и фреймворков'}</span></a>
 <a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
+<a class="tool" href="#tasks"><span class="n">${Object.keys(TASKS).length}</span><b>Задания</b><span>открытых заданий с критериями и примером ответа</span></a>
 <a class="tool" href="#quiz"><span class="n">${POOL.length}</span><b>Квиз</b><span>вопросов в банке, 10 случайных за раз</span></a>
 <a class="tool" href="#sql"><span class="n">${Object.keys(S.sql || {}).length}/${D.sql.tasks.length}</span><b>SQL-тренажёр</b><span>задач решено на настоящей базе</span></a>
 <a class="tool" href="#metrics"><span class="n">${D.metrics.length}</span><b>Метрики</b><span>формулы, примеры и калькуляторы</span></a>
@@ -157,9 +164,9 @@ const lSearch = () => {
 };
 views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Отмечайте уроки изученными, прогресс сохраняется автоматически.</p>
 <div class="filters" style="margin-top:14px"><input class="search" id="lq" type="search" placeholder="Поиск по урокам: retention, агент, RICE, переговоры…" value="${esc(lq)}" aria-label="Поиск по урокам"></div><div id="lres">${lSearch()}</div>
-${MODS.map((m, i) => { const [a, b] = modProgress(m); return `
+${byTrack((t, ms) => `<h2 class="trackh">${TRACKS[t][0]}</h2><p class="muted" style="margin:0">${TRACKS[t][1]}</p>${ms.map(m => { const i = MODS.indexOf(m), [a, b] = modProgress(m); return `
 <div class="sec" style="margin-top:36px"><h2 style="font-size:32px"><a href="#m-${m.id}" style="text-decoration:none">${i + 1}. ${esc(m.title)}</a></h2><span class="muted">${a}/${b}</span></div>
-<div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`;
+<div class="side" style="max-width:760px">${m.lessons.map(l => `<a class="li" href="#l-${l.id}"><span class="dot ${S.done[l.id] ? 'done' : ''}"></span><span>${esc(l.title)} <span class="muted">· ${l.min} мин</span></span></a>`).join('')}</div>`; }).join('')}`)}`;
 
 const mNext = m => MODS[MODS.indexOf(m) + 1];
 views.m = id => {
@@ -168,7 +175,7 @@ views.m = id => {
   const nxm = m.lessons.find(l => !S.done[l.id]);
   return `<div class="crumbs"><a href="#learn">Уроки</a><span>/</span><span>${esc(m.title)}</span></div>
 <div class="mhead"><div>
-<p class="muted" style="margin:0 0 6px">Модуль ${MODS.indexOf(m) + 1} из ${MODS.length} · ${m.lessons.length} ${plural(m.lessons.length, 'урок', 'урока', 'уроков')} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</p>
+<p class="muted" style="margin:0 0 6px">${trackOf(m) !== 'core' ? `<span class="pill acc">${TRACKS[trackOf(m)][0]}</span> ` : ''}Модуль ${MODS.indexOf(m) + 1} из ${MODS.length} · ${m.lessons.length} ${plural(m.lessons.length, 'урок', 'урока', 'уроков')} · ${m.lessons.reduce((s, l) => s + l.min, 0)} мин</p>
 <h1>${esc(m.title)}</h1><p class="muted" style="font-size:18px;margin:0">${esc(m.short)}</p>
 <div style="max-width:420px;margin:16px 0 18px">${bar(a, b)}<p class="note">${a} из ${b} пройдено</p></div>
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">${nxm ? `<a class="btn acc" href="#l-${nxm.id}">${a ? 'Продолжить: ' + esc(nxm.title) : 'Начать модуль'} →</a>` : `<a class="btn acc" href="#quiz-${m.id}">Пройти квиз по модулю</a>`}${nxm ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}</div>
@@ -188,6 +195,19 @@ const qBlock = (key, q, i) => {
   return `<div class="qcard"><div class="q">${i + 1}. ${esc(q[0])}</div><div class="opts">${opts}</div>${why}</div>`;
 };
 
+const TASKS = D.tasks || {};
+const taskScore = id => { const k = TASKS[id], st = (S.tasks || {})[id]; if (!k || !st) return 0; return k.r.filter((_, i) => st.r && st.r[i]).length; };
+const taskBlock = id => {
+  const k = TASKS[id]; if (!k) return '';
+  const st = (S.tasks || {})[id] || {}, open = !!st.open;
+  return `<section class="task" id="task-${id}"><h3>Практическое задание</h3><p>${esc(k.t)}</p>
+<textarea class="ta" data-task="${id}" rows="6" placeholder="Ваш ответ. Он сохраняется автоматически.">${esc(st.a || '')}</textarea>
+${open ? `<div class="wg"><h5>Самопроверка по критериям</h5>${k.r.map((x, i) => `<label class="rub"><input type="checkbox" data-tr="${id}" data-i="${i}" ${st.r && st.r[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}
+<p class="note" style="margin:10px 0 0">Выполнено ${taskScore(id)} из ${k.r.length}</p>
+<details style="margin-top:10px"><summary>Пример сильного ответа</summary><p style="white-space:pre-wrap;margin:8px 0 0">${esc(k.ex)}</p></details></div>`
+  : `<button class="btn sm" data-act="taskopen" data-id="${id}">Проверить себя по критериям</button>`}</section>`;
+};
+
 views.l = id => {
   const idx = LESSONS.findIndex(x => x.id === id); if (idx < 0) return views.home();
   const l = LESSONS[idx], m = l.mod, prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
@@ -202,6 +222,7 @@ views.l = id => {
 <div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${l.min} мин чтения</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
 <div class="body">${l.body}</div>
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
+${taskBlock(id)}
 <div class="endbar">${prev ? `<a class="btn ghost" href="#l-${prev.id}" title="${esc(prev.title)}">← Назад</a>` : '<span></span>'}<div class="r">${!next || next.mod !== m ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}${S.done[id]
   ? `<button class="btn good" data-act="undone" data-id="${id}" title="Снять отметку">Изучен ✓</button><a class="btn" href="${nextHref}">${nextLbl} →</a>`
   : `<button class="btn acc" data-act="donenext" data-id="${id}" data-go="${nextHref}">Изучено, ${nextLbl.toLowerCase()} →</button>`}</div></div>
@@ -227,8 +248,8 @@ const recBlock = () => {
 let ex = null;
 const EXN = 30;
 const exStart = () => {
-  const per = Math.ceil(EXN / MODS.length), picked = [];
-  MODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
+  const EXMODS = MODS.filter(m => trackOf(m) !== 'opt'), per = Math.ceil(EXN / EXMODS.length), picked = [];
+  EXMODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
   ex = {items: shuffle(picked).slice(0, EXN).map(q => ({...q, order: shuffle(q.o.map((_, i) => i)), pick: null})), i: 0, done: false};
 };
 views.exam = () => {
@@ -385,8 +406,15 @@ ${bar(qz.i, qz.items.length)}
 ${x.pick != null ? `<div class="nav2"><span></span><button class="btn" data-act="qznext" id="qznext">${qz.i + 1 < qz.items.length ? 'Следующий вопрос →' : 'Результат →'}</button></div>` : ''}</div>`;
 };
 
+views.tasks = () => {
+  const ids = LESSONS.filter(l => TASKS[l.id]), done = ids.filter(l => taskScore(l.id) === TASKS[l.id].r.length).length;
+  return `<h1>Практические задания</h1><p class="muted">Открытые задания к урокам: напишите ответ, затем проверьте себя по критериям и сравните с примером. Это тренирует то, что тест с вариантами проверить не может.</p>
+<p class="note">Полностью выполнено: ${done} из ${ids.length}</p>
+${MODS.filter(m => m.lessons.some(l => TASKS[l.id])).map(m => `<div class="sec" style="margin-top:28px"><h2 style="font-size:28px">${esc(m.title)}</h2></div><div class="side" style="max-width:760px">${m.lessons.filter(l => TASKS[l.id]).map(l => { const sc = taskScore(l.id), n = TASKS[l.id].r.length, st = (S.tasks || {})[l.id]; return `<a class="li" href="#l-${l.id}" data-task-go="${l.id}"><span class="dot ${sc === n ? 'done' : ''}"></span><span><b>${esc(l.title)}</b><br><span class="muted" style="font-size:14px">${esc(TASKS[l.id].t.slice(0, 110))}${TASKS[l.id].t.length > 110 ? '…' : ''}</span><br><span class="muted" style="font-size:13px">${st && st.a ? `Ответ написан · критериев ${sc} из ${n}` : 'Не начато'}</span></span></a>`; }).join('')}</div>`).join('')}`;
+};
+
 /* ---------- router ---------- */
-const GROUPS = {practice: [['project', 'Проект'], ['cases', 'Кейсы'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
+const GROUPS = {practice: [['project', 'Проект'], ['cases', 'Кейсы'], ['tasks', 'Задания'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
 const lastSub = {};
 const readbar = () => { const r = document.querySelector('.readbar i'); if (!r) return; const art = document.querySelector('.lesson article'); const h = art.offsetTop + art.offsetHeight - innerHeight; r.style.width = Math.min(100, Math.max(0, h > 0 ? scrollY / h * 100 : 100)) + '%'; };
 addEventListener('scroll', readbar, {passive: true});
@@ -422,6 +450,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act;
   if (act === 'qa') { S.qa[t.dataset.k] = +t.dataset.j; save(); rerender(); }
+  else if (act === 'taskopen') { const id = t.dataset.id; S.tasks = S.tasks || {}; S.tasks[id] = Object.assign({r: {}}, S.tasks[id], {open: 1}); save(); rerender(); }
   else if (act === 'donenext') { S.done[t.dataset.id] = Date.now(); save(); if (location.hash === t.dataset.go) rerender(); else location.hash = t.dataset.go; }
   else if (act === 'done') { S.done[t.dataset.id] = Date.now(); save(); rerender(); }
   else if (act === 'undone') { delete S.done[t.dataset.id]; save(); rerender(); }
@@ -483,6 +512,7 @@ document.addEventListener('keydown', e => {
   else if (fcFlip && e.key === '2') fcAnswer(true);
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.tr) { const id = e.target.dataset.tr; S.tasks = S.tasks || {}; const st = S.tasks[id] = Object.assign({r: {}}, S.tasks[id]); st.r = Object.assign({}, st.r, {[e.target.dataset.i]: e.target.checked ? 1 : 0}); save(); rerender(); return; }
   if (e.target.id !== 'impf' || !e.target.files[0]) return;
   const f = e.target.files[0], rd = new FileReader();
   rd.onload = () => {
@@ -497,11 +527,13 @@ document.addEventListener('change', e => {
   };
   rd.readAsText(f);
 });
+let taskTm = null;
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'gq') { gq = t.value; $('#glist').innerHTML = gList(); }
   else if (t.id === 'mq') { mq = t.value; $('#mlist').innerHTML = mList(); }
   else if (t.id === 'certname') { S.name = t.value; save(); }
+  else if (t.dataset.task) { const id = t.dataset.task; S.tasks = S.tasks || {}; S.tasks[id] = Object.assign({r: {}}, S.tasks[id], {a: t.value}); clearTimeout(taskTm); taskTm = setTimeout(save, 500); }
   else if (t.id === 'lq') { lq = t.value; $('#lres').innerHTML = lSearch(); }
   else if (t.dataset.act === 'calc') calcRun(+t.dataset.i);
 });
