@@ -217,7 +217,8 @@ views.l = id => {
 <div class="readbar" aria-hidden="true"><i></i></div>
 <h1 style="font-size:clamp(32px,5vw,48px)">${esc(l.title)}</h1>
 <div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${l.min} мин чтения</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
-<div class="body">${l.body}</div>
+${window.PMV ? PMV.tldr(l) : ''}
+<div class="body">${window.PMV ? PMV.enhance(l) : l.body}</div>
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
 ${taskBlock(id)}
 <div class="endbar">${prev ? `<a class="btn ghost" href="#l-${prev.id}" title="${esc(prev.title)}">← Назад</a>` : '<span></span>'}<div class="r">${!next || next.mod !== m ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}${S.done[id]
@@ -305,7 +306,7 @@ const calcRun = i => {
 const mList = () => {
   const q = mq.trim().toLowerCase();
   const r = D.metrics.map((m, i) => [m, i]).filter(([m]) => (mc === 'Все' || m.c === mc) && (!q || (m.n + ' ' + m.d + ' ' + m.f).toLowerCase().includes(q)));
-  return r.length ? r.map(([m, i]) => `<div class="metric"><div><span class="tag" style="margin:0 0 6px">${esc(m.c)}</span></div><h3>${esc(m.n)}</h3><div class="formula">${esc(m.f)}</div><p>${esc(m.d)}</p><p class="muted"><b>Пример:</b> ${esc(m.e)}</p>
+  return r.length ? r.map(([m, i]) => `<div class="metric"><div><span class="tag" style="margin:0 0 6px">${esc(m.c)}</span></div><h3>${esc(m.n)}</h3>${window.PMV ? PMV.mviz(m.n) : ''}<div class="formula">${esc(m.f)}</div><p>${esc(m.d)}</p><p class="muted"><b>Пример:</b> ${esc(m.e)}</p>
 ${m.v ? `<details><summary>Калькулятор</summary><div class="calc" data-calc="${i}">${m.v.map(v => `<label>${esc(v[1])}<input type="text" inputmode="decimal" name="${v[0]}" data-act="calc" data-i="${i}"></label>`).join('')}<div>Результат: <span class="res">—</span></div></div></details>` : ''}</div>`).join('') : '<p class="muted">Ничего не найдено.</p>';
 };
 views.metrics = () => `<h1>Метрики</h1><p class="muted">${D.metrics.length} метрик с формулами, примерами и калькуляторами. Откройте «Калькулятор», чтобы посчитать на своих цифрах.</p>
@@ -433,6 +434,7 @@ function route(keepScroll) {
   if (grp) { lastSub[grp] = h; const exact = GROUPS[grp].some(x => h === x[0] || (x[0] === 'quiz' && h.startsWith('quiz'))); if (exact) html = `<nav class="subnav" aria-label="${grp === 'practice' ? 'Практика' : 'Справочник'}">${GROUPS[grp].map(x => `<a href="#${x[0]}" class="${x[0] === top ? 'on' : ''}">${x[1]}</a>`).join('')}</nav>` + html; }
   app.innerHTML = html;
   if (window.mountWidgets) mountWidgets(app);
+  if (window.PMV) PMV.mount();
   const navTop = grp || top;
   document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.r === navTop); if (GROUPS[a.dataset.r]) a.setAttribute('href', '#' + (lastSub[a.dataset.r] || GROUPS[a.dataset.r][0][0])); if (a.dataset.r === navTop) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const pct = Math.round(totalDone() / LESSONS.length * 100), hp = $('#hdrprog');
