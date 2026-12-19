@@ -57,6 +57,9 @@ const md = p => {
   const title = p.idea ? IDEAS[p.idea][0] : (p.own || 'Мой продукт');
   return `# Продуктовый кейс: ${title}\n\n` + STEPS.map((s, i) => `## ${i + 1}. ${s.t}\n\n` + s.f.map(([k, l]) => `**${l}**\n\n${(p.f[s.id + '.' + k] || '—').trim()}\n`).join('\n')).join('\n');
 };
+const aiArgs = (p, s) => ({task: `Шаг итогового проекта «${s.t}». ${s.intro} Продукт: ${p.idea ? IDEAS[p.idea][0] : (p.own || 'своя идея')}.`, rubric: s.r,
+  example: s.f.map(([k, l]) => `${l}: ${s.ex[k] || ''}`).join('\n'), answer: s.f.map(([k, l]) => `${l}:\n${(p.f[s.id + '.' + k] || '').trim() || '(пусто)'}`).join('\n\n')});
+const aiBlock = (p, s) => PMR.controls('p:' + s.id, filled(p, s) > 0, (p.ai || {})[s.id], a => `data-a="ai-${a}"`) + PMR.view((p.ai || {})[s.id], s.r);
 W.project = el => {
   let showEx = false, tm = null;
   const save = () => { clearTimeout(tm); tm = setTimeout(() => PM.save(), 400); };
@@ -71,14 +74,15 @@ W.project = el => {
 <p class="note">Повторить: ${s.les.filter(LT).map(id => `<a href="#l-${id}">${esc(LT(id))}</a>`).join(' · ')}</p>
 ${s.f.map(([k, l, rows]) => `<label style="display:block;margin:12px 0"><b>${esc(l)}</b><textarea class="ta" data-f="${s.id}.${k}" rows="${rows}">${esc(p.f[s.id + '.' + k] || '')}</textarea>${showEx ? `<span class="ex" style="display:block;margin:6px 0 0;white-space:pre-wrap;font-size:14px"><b>Пример («Форма»):</b> ${esc(s.ex[k])}</span>` : ''}</label>`).join('')}
 <div class="wg"><h5>Самопроверка</h5><p class="muted" style="margin:0 0 8px">Отметьте, что выполнено. Сравните с примером, если сомневаетесь.</p>${s.r.map((x, i) => `<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-r="${s.id}.${i}" ${p.r[s.id + '.' + i] ? 'checked' : ''} style="margin-top:4px;width:18px;height:18px;accent-color:var(--acc)"><span>${esc(x)}</span></label>`).join('')}
-<div class="row"><button class="btn sm ghost" data-a="ex">${showEx ? 'Скрыть пример' : 'Показать пример'}</button></div></div>
+${window.PMR ? `<div data-aiw>${aiBlock(p, s)}</div>` : ''}
+<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-a="ex">${showEx ? 'Скрыть пример' : 'Показать пример'}</button></div></div>
 <div class="nav2">${p.cur ? '<button class="btn ghost" data-a="prev">← Назад</button>' : '<span></span>'}${p.cur < STEPS.length - 1 ? '<button class="btn acc" data-a="next">Следующий шаг →</button>' : '<button class="btn acc" data-a="md">Скачать проект (Markdown)</button>'}</div>
 <div class="row" style="margin-top:18px;flex-wrap:wrap;display:flex;gap:10px"><button class="btn sm ghost" data-a="md">Скачать проект</button><button class="btn sm ghost" data-a="copy">Скопировать как текст</button><span class="note" id="pj-msg"></span></div>
 </div></div>`;
   };
   el.addEventListener('input', e => {
     const p = P(), t = e.target;
-    if (t.dataset.f) { p.f[t.dataset.f] = t.value; save(); }
+    if (t.dataset.f) { p.f[t.dataset.f] = t.value; save(); const btn = el.querySelector('[data-aiw] button'); if (btn) btn.disabled = filled(p, STEPS[p.cur]) === 0; }
     else if (t.id === 'pj-own') { p.own = t.value; save(); }
   });
   el.addEventListener('change', e => { const t = e.target; if (t.dataset.r) { const p = P(); if (t.checked) p.r[t.dataset.r] = 1; else delete p.r[t.dataset.r]; PM.save(); const y = scrollY; render(); scrollTo(0, y); } });
@@ -88,6 +92,14 @@ ${s.f.map(([k, l, rows]) => `<label style="display:block;margin:12px 0"><b>${esc
     if (id) { p.idea = +id.dataset.idea; PM.save(); const y = scrollY; render(); scrollTo(0, y); return; }
     if (!b) return;
     const a = b.dataset.a;
+    if (a === 'ai-run') {
+      const s = STEPS[p.cur], pr = PMR.run('p:' + s.id, aiArgs(p, s)), box = () => el.querySelector('[data-aiw]');
+      if (box()) box().innerHTML = aiBlock(p, s);
+      pr.then(res => { if (res) { p.ai = Object.assign({}, p.ai, {[s.id]: res}); res.criteria.forEach((c, i) => { if (c.ok) p.r[s.id + '.' + i] = 1; else delete p.r[s.id + '.' + i]; }); PM.save(); }
+        if (el.isConnected && STEPS[P().cur] === s) { const y = scrollY; render(); scrollTo(0, y); } });
+      return;
+    }
+    if (a === 'ai-copy') { PMR.copy('p:' + STEPS[p.cur].id, aiArgs(p, STEPS[p.cur])); return; }
     if (a === 'ex') { showEx = !showEx; const y = scrollY; render(); scrollTo(0, y); }
     else if (a === 'next' || a === 'prev') { p.cur += a === 'next' ? 1 : -1; PM.save(); render(); el.querySelector('h2').scrollIntoView({block: 'start'}); }
     else if (a === 'md') { const u = URL.createObjectURL(new Blob([md(p)], {type: 'text/markdown'})); const l = document.createElement('a'); l.href = u; l.download = 'pm-project.md'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }

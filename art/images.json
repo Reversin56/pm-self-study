@@ -25,7 +25,8 @@
   "tech": "hf_20261217_053125_b5568175-0459-4a5c-81ac-e33e372824b1.png",
   "stats": "hf_20261217_051057_e4da1b5a-67ae-4e6d-bf9c-fb353c6e9ad8.png",
   "stats2": "hf_20261217_051200_e8460bb9-5ae4-4976-be45-675daff0b75e.png",
-  "mathml": "hf_20261217_051203_d1263731-a9ec-4d28-a733-117760338980.png"
+  "mathml": "hf_20261217_051203_d1263731-a9ec-4d28-a733-117760338980.png",
+  "gtm": "hf_20261219_135501_bcaf4438-0194-45b3-92b2-848e0f5d6552.png"
  },
  "lessons": {
   "note": "Lesson illustrations (gpt_image_2_6, 16:9, 1 credit each), resized to 960px wide into img/l/<lesson id>.webp; listed in D.limg (js/diagrams.js).",
