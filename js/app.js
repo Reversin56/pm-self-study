@@ -8,9 +8,9 @@ const SECTIONS = [
   {id: 'f1', kind: 'core', title: 'Этап 1. Основы', sub: 'Кто такой PM, стратегия, исследования и UX', mods: ['role', 'strategy', 'discovery', 'ux']},
   {id: 'f2', kind: 'core', title: 'Этап 2. Данные', sub: 'Метрики, эксперименты, SQL и статистика', mods: ['analytics', 'tools', 'stats']},
   {id: 'f3', kind: 'core', title: 'Этап 3. Делать продукт', sub: 'Запуск, техническая грамотность и работа с людьми', mods: ['delivery', 'tech', 'soft']},
-  {id: 'f4', kind: 'core', title: 'Этап 4. Расти', sub: 'Активация, удержание, петли роста и PLG', mods: ['growth']},
-  {id: 'ai', kind: 'ai', title: 'Трек AI PM', sub: 'Для работы с ML и AI-продуктами. Начинайте после основы', mods: ['ml', 'mathml', 'ai', 'agent', 'build']},
-  {id: 'spec', kind: 'opt', title: 'Специализации', sub: 'Углубления под конкретные задачи. Не входят в экзамен', mods: ['stats2', 'b2b', 'adopt']},
+  {id: 'f4', kind: 'core', title: 'Этап 4. Расти', sub: 'Рост, позиционирование, выход на рынок и монетизация', mods: ['growth', 'gtm']},
+  {id: 'ai', kind: 'ai', title: 'Трек AI PM', sub: 'Для работы с ML и AI-продуктами. Начинайте после основы', mods: ['ml', 'ai', 'agent', 'build']},
+  {id: 'spec', kind: 'opt', title: 'Углубления', sub: 'По желанию и под конкретные задачи. Не входят в экзамен и основной путь', mods: ['stats2', 'mathml', 'b2b', 'adopt']},
   {id: 'career', kind: 'opt', title: 'Карьера', sub: 'Подготовка к собеседованиям', mods: ['interview']}
 ];
 const KIND = {core: 'Основа PM', ai: 'Трек AI PM', opt: 'Дополнительно'};
@@ -21,7 +21,20 @@ SECTIONS.find(x => x.id === 'spec').mods.push(...D.modules.filter(m => !SECTIONS
 const MODS = D.modules;
 const secMods = x => x.mods.map(id => MODS.find(m => m.id === id)).filter(Boolean);
 const bySection = (fn, kinds) => SECTIONS.filter(x => !kinds || kinds.includes(x.kind)).map(x => { const ms = secMods(x); return ms.length ? fn(x, ms) : ''; }).join('');
-const LESSONS = MODS.flatMap(m => m.lessons.map(l => ({...l, mod: m})));
+/* Honest lesson time: reading at ~150 words a minute (body, diagrams, metric cards, summary) plus practice (questions, widgets). */
+const wordsOf = h => (h || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const diaWords = sp => !sp ? 0 : wordsOf(sp.title) + [...(sp.items || sp.bands || []), ...(sp.root ? [sp.root] : []), ...(sp.kids || []).flatMap(k => [k, ...(k.kids || [])])].reduce((a, it) => a + wordsOf(it.k) + wordsOf(it.s) + wordsOf(it.d), 0);
+const timeOf = l => {
+  const b = l.body || '';
+  const dia = [...b.matchAll(/data-dia="([^"]+)"/g)].reduce((a, x) => a + diaWords((D.dia || {})[x[1]]), 0);
+  const mc = [...b.matchAll(/data-mc="([^"]+)"/g)].reduce((a, x) => a + x[1].split(',').length * 30, 0);
+  const tl = ((D.tldr || {})[l.id] || []).reduce((a, x) => a + wordsOf(x), 0);
+  const read = Math.max(1, Math.round((wordsOf(b) + dia + mc + tl) / 120));
+  const prac = Math.round((l.q || []).length + (b.match(/data-widget=/g) || []).length * 3);
+  return {read, prac, min: read + prac};
+};
+const LESSONS = MODS.flatMap(m => m.lessons.map(l => { Object.assign(l, timeOf(l)); return {...l, mod: m}; }));
+const tmLbl = l => `${l.read} мин чтения${l.prac ? ` · ${l.prac} мин практики` : ''}`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const perm = (key, n) => { let h = 2166136261; for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = Math.abs(h) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c); };
@@ -30,9 +43,16 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 
 /* ---------- state ---------- */
 const KEY = 'pm-selfstudy-v1';
-const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, tasks: {}, proj: null, name: '', last: null, t: 0});
+const blank = () => ({done: {}, qa: {}, cases: {}, cards: {}, quiz: {}, sql: {}, sim: {}, exam: {}, tasks: {}, field: {}, proj: null, name: '', last: null, t: 0});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+/* Dec 2026: OKR moved from str-1 to str-7; move saved answers with it once */
+const migrate = st => { if (st.mig >= 1) return st; const t = st.tasks || {}, q = st.qa || {};
+  if (t['str-1'] && !t['str-7']) { t['str-7'] = t['str-1']; delete t['str-1']; }
+  const q0 = q['str-1:0'], q1 = q['str-1:1']; delete q['str-1:0']; delete q['str-1:1'];
+  if (q0 != null && q['str-7:0'] == null) q['str-7:0'] = q0; if (q1 != null) q['str-1:0'] = q1;
+  st.mig = 1; return st; };
+migrate(S);
 let db = null, docRef = null, saveTimer = null, writing = false, pending = false;
 const save = () => {
   S.t = Date.now();
@@ -58,6 +78,7 @@ const merge = (a, b) => {
   for (const k in o.quiz) if (!r.quiz[k] || o.quiz[k] > r.quiz[k]) r.quiz[k] = o.quiz[k];
   r.cards = Object.assign({}, o.cards, n.cards);
   r.tasks = Object.assign({}, o.tasks, n.tasks);
+  r.field = Object.assign({}, o.field, n.field);
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
   r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
@@ -74,7 +95,7 @@ const merge = (a, b) => {
     db = d;
     const ref = db.doc('data/users/' + id + '/progress');
     const snap = await ref.get();
-    if (snap.exists) { S = merge(S, snap.data()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} route(); }
+    if (snap.exists) { const cd = snap.data() || {}; S = merge(S, cd.mig ? cd : migrate(Object.assign(blank(), cd))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} route(); }
     docRef = ref;
     setSync('Прогресс синхронизирован с аккаунтом');
     if (!snap.exists && S.t) push();
@@ -123,8 +144,8 @@ views.home = () => {
 <div class="hcont">
 <img class="heroimg" src="img/hero.webp" alt="" width="1200" height="672">
 <h1>Самоучитель Product Manager</h1>
-<p class="muted">Основа PM на ${coreH} часов в четырёх этапах, трек AI PM и дополнительные модули. Уроки с живыми симуляциями, задания, кейсы и симулятор.</p>
-${nx ? `<a class="next" href="#l-${nx.id}"><span class="muted">${done ? 'Продолжить' : 'Начать с первого урока'}</span><b>${esc(nx.title)}</b><span class="muted">${esc(nx.mod.title)} · ${nx.min} мин</span><span class="btn acc">${done ? 'Продолжить' : 'Начать'} →</span></a>` : `<a class="next" href="#exam"><b>Все уроки пройдены</b><span class="btn acc">Сдать итоговый экзамен →</span></a>`}
+<p class="muted">Основа PM: около ${coreH} ${plural(coreH, 'часа', 'часов', 'часов')} чтения и практики в четырёх этапах, трек AI PM и дополнительные модули. Уроки с живыми симуляциями, задания, кейсы и симулятор.</p>
+${nx ? `<a class="next" href="#l-${nx.id}"><span class="muted">${done || S.last ? 'Продолжить' : 'Начать с первого урока'}</span><b>${esc(nx.title)}</b><span class="muted">${esc(nx.mod.title)} · ${tmLbl(nx)}</span><span class="btn acc">${done || S.last ? 'Продолжить' : 'Начать'} →</span></a>` : `<a class="next" href="#exam"><b>Все уроки пройдены</b><span class="btn acc">Сдать итоговый экзамен →</span></a>`}
 ${due || tk ? `<div class="today">${due ? `<a href="#cards"><b>${due}</b> ${plural(due, 'карточка', 'карточки', 'карточек')} к повторению</a>` : ''}${tk ? `<a href="#l-${tk.id}"><b>Задание</b> к уроку «${esc(tk.title)}»</a>` : ''}</div>` : ''}
 </div>
 <div class="hpath"><div class="sec" style="margin:0 0 6px"><h2 style="font-size:28px">Ваш путь</h2><span class="muted">${done} из ${all} уроков</span></div>
@@ -166,6 +187,16 @@ ${bySection((x, ms) => `<div class="sec lsec" id="learn-${x.id}"><h2>${esc(x.tit
 <div class="grid">${ms.map(modCard).join('')}</div>`)}`;
 
 const mNext = m => MODS[MODS.indexOf(m) + 1];
+/* field task and reading list for a module (js/extras.js) */
+const extrasBlock = m => {
+  const fd = (D.field || {})[m.id], rd = (D.reading || {})[m.id];
+  if (!fd && !rd) return '';
+  const f = (S.field || {})[m.id] || {};
+  return `<div class="xgrid">${fd ? `<section class="field ${f.d ? 'fdone' : ''}"><h3>Задание в поле</h3><p class="muted" style="margin:0 0 8px">Не в приложении, а в реальном мире · ${esc(fd.time)}</p><p><b>${esc(fd.t)}</b></p><ol>${fd.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="note">Результат: ${esc(fd.out)}</p>
+<textarea class="ta" data-field="${m.id}" rows="4" placeholder="Заметки и выводы. Сохраняются автоматически.">${esc(f.n || '')}</textarea>
+<button class="btn sm ${f.d ? 'good' : 'acc'}" data-act="fielddone" data-id="${m.id}">${f.d ? 'Сделано ✓' : 'Отметить выполненным'}</button></section>` : ''}
+${rd ? `<section class="reading"><h3>Что почитать дальше</h3><ul>${rd.map(r => `<li><b>${r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}</b>${r.a ? ` <span class="muted">${esc(r.a)}</span>` : ''}<br><span class="note">${esc(r.w)}</span></li>`).join('')}</ul></section>` : ''}</div>`;
+};
 views.m = id => {
   const m = MODS.find(x => x.id === id); if (!m) return views.home();
   const [a, b] = modProgress(m);
@@ -178,6 +209,7 @@ views.m = id => {
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">${nxm ? `<a class="btn acc" href="#l-${nxm.id}">${a ? 'Продолжить: ' + esc(nxm.title) : 'Начать модуль'} →</a>` : `<a class="btn acc" href="#quiz-${m.id}">Пройти квиз по модулю</a>`}${nxm ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}</div>
 </div><img src="img/${m.id}.webp" alt="" width="800" height="603"></div>
 <div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted lnum" style="font-size:14px"><span class="dot ${S.done[l.id] ? 'done' : ''}" style="margin:0"></span>Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
+${extrasBlock(m)}
 ${mNext(m) ? `<div class="nav2"><span></span><a class="btn ghost" href="#m-${mNext(m).id}">Следующий модуль: ${esc(mNext(m).title)} →</a></div>` : ''}`;
 };
 
@@ -194,11 +226,15 @@ const qBlock = (key, q, i) => {
 
 const TASKS = D.tasks || {};
 const taskScore = id => { const k = TASKS[id], st = (S.tasks || {})[id]; if (!k || !st) return 0; return k.r.filter((_, i) => st.r && st.r[i]).length; };
+const aiArgs = id => { const k = TASKS[id]; return {task: k.t, rubric: k.r, example: k.ex, answer: ((S.tasks || {})[id] || {}).a || ''}; };
+const aiTask = id => { const k = TASKS[id], st = (S.tasks || {})[id] || {}; return PMR.controls('t:' + id, (st.a || '').trim().length > 20, st.ai, a => `data-act="ai${a}" data-id="${id}"`) + PMR.view(st.ai, k.r); };
+const aiRefresh = id => { const el = document.querySelector(`[data-aiw="${id}"]`); if (el) el.innerHTML = aiTask(id); };
 const taskBlock = id => {
   const k = TASKS[id]; if (!k) return '';
   const st = (S.tasks || {})[id] || {}, open = !!st.open;
   return `<section class="task" id="task-${id}"><h3>Практическое задание</h3><p>${esc(k.t)}</p>
 <textarea class="ta" data-task="${id}" rows="6" placeholder="Ваш ответ. Он сохраняется автоматически.">${esc(st.a || '')}</textarea>
+${window.PMR ? `<div class="aiw" data-aiw="${id}">${aiTask(id)}</div>` : ''}
 ${open ? `<div class="wg"><h5>Самопроверка по критериям</h5>${k.r.map((x, i) => `<label class="rub"><input type="checkbox" data-tr="${id}" data-i="${i}" ${st.r && st.r[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}
 <p class="note" style="margin:10px 0 0">Выполнено ${taskScore(id)} из ${k.r.length}</p>
 <details style="margin-top:10px"><summary>Пример сильного ответа</summary><p style="white-space:pre-wrap;margin:8px 0 0">${esc(k.ex)}</p></details></div>`
@@ -216,7 +252,7 @@ views.l = id => {
 <div class="lesson"><article>
 <div class="readbar" aria-hidden="true"><i></i></div>
 <h1 style="font-size:clamp(32px,5vw,48px)">${esc(l.title)}</h1>
-<div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${l.min} мин чтения</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
+<div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${tmLbl(l)}</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
 ${window.PMV ? PMV.tldr(l) : ''}
 <div class="body">${window.PMV ? PMV.enhance(l) : l.body}</div>
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
@@ -404,10 +440,16 @@ ${bar(qz.i, qz.items.length)}
 ${x.pick != null ? `<div class="nav2"><span></span><button class="btn" data-act="qznext" id="qznext">${qz.i + 1 < qz.items.length ? 'Следующий вопрос →' : 'Результат →'}</button></div>` : ''}</div>`;
 };
 
+const fieldList = () => {
+  const ms = MODS.filter(m => (D.field || {})[m.id]); if (!ms.length) return '';
+  const n = ms.filter(m => ((S.field || {})[m.id] || {}).d).length;
+  return `<details class="wg" style="max-width:760px"><summary><b>Задания в поле</b> · сделано ${n} из ${ms.length}</summary><div class="side" style="margin-top:10px">${ms.map(m => `<a class="li" href="#m-${m.id}"><span class="dot ${((S.field || {})[m.id] || {}).d ? 'done' : ''}"></span><span><b>${esc(D.field[m.id].t)}</b><br><span class="muted" style="font-size:14px">${esc(m.title)} · ${esc(D.field[m.id].time)}</span></span></a>`).join('')}</div></details>`;
+};
 views.tasks = () => {
   const ids = LESSONS.filter(l => TASKS[l.id]), done = ids.filter(l => taskScore(l.id) === TASKS[l.id].r.length).length;
-  return `<h1>Практические задания</h1><p class="muted">Открытые задания к урокам: напишите ответ, затем проверьте себя по критериям и сравните с примером. Это тренирует то, что тест с вариантами проверить не может.</p>
+  return `<h1>Практические задания</h1><p class="muted">Открытые задания к урокам: напишите ответ и получите разбор от Claude по критериям (или проверьте себя сами и сравните с примером). Это тренирует то, что тест с вариантами проверить не может. Ниже есть и задания в поле: их делают не в приложении, а с реальными людьми и продуктами.</p>
 <p class="note">Полностью выполнено: ${done} из ${ids.length}</p>
+${fieldList()}
 ${MODS.filter(m => m.lessons.some(l => TASKS[l.id])).map(m => `<div class="sec" style="margin-top:28px"><h2 style="font-size:28px">${esc(m.title)}</h2></div><div class="side" style="max-width:760px">${m.lessons.filter(l => TASKS[l.id]).map(l => { const sc = taskScore(l.id), n = TASKS[l.id].r.length, st = (S.tasks || {})[l.id]; return `<a class="li" href="#l-${l.id}" data-task-go="${l.id}"><span class="dot ${sc === n ? 'done' : ''}"></span><span><b>${esc(l.title)}</b><br><span class="muted" style="font-size:14px">${esc(TASKS[l.id].t.slice(0, 110))}${TASKS[l.id].t.length > 110 ? '…' : ''}</span><br><span class="muted" style="font-size:13px">${st && st.a ? `Ответ написан · критериев ${sc} из ${n}` : 'Не начато'}</span></span></a>`; }).join('')}</div>`).join('')}`;
 };
 
@@ -443,6 +485,7 @@ function route(keepScroll) {
   if (!keepScroll) { const an = h.startsWith('learn-') && document.getElementById(h); if (an) an.scrollIntoView(); else window.scrollTo(0, 0); }
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
+if (window.PMR) setTimeout(() => PMR.onReady(() => { const h = location.hash; if (h.startsWith('#l-') || h === '#project' || h === '#tasks') rerender(); }), 0);
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; if (location.hash === '#exam' && ex && ex.done) ex = null; route(); });
 
 /* ---------- events ---------- */
@@ -450,6 +493,12 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act;
   if (act === 'qa') { S.qa[t.dataset.k] = +t.dataset.j; save(); rerender(); }
+  else if (act === 'airun') {
+    const id = t.dataset.id; const p = PMR.run('t:' + id, aiArgs(id)); aiRefresh(id);
+    p.then(res => { if (res) { const st = S.tasks[id] = Object.assign({r: {}}, S.tasks[id]); st.ai = res; st.open = 1; st.r = Object.fromEntries(res.criteria.map((c, i) => [i, c.ok ? 1 : 0])); save(); rerender(); } else aiRefresh(id); });
+  }
+  else if (act === 'aicopy') PMR.copy('t:' + t.dataset.id, aiArgs(t.dataset.id));
+  else if (act === 'fielddone') { const id = t.dataset.id; S.field = S.field || {}; const f = S.field[id] = Object.assign({}, S.field[id]); if (f.d) delete f.d; else f.d = Date.now(); save(); rerender(); }
   else if (act === 'taskopen') { const id = t.dataset.id; S.tasks = S.tasks || {}; S.tasks[id] = Object.assign({r: {}}, S.tasks[id], {open: 1}); save(); rerender(); }
   else if (act === 'donenext') { S.done[t.dataset.id] = Date.now(); save(); if (location.hash === t.dataset.go) rerender(); else location.hash = t.dataset.go; }
   else if (act === 'done') { S.done[t.dataset.id] = Date.now(); save(); rerender(); }
@@ -533,7 +582,8 @@ document.addEventListener('input', e => {
   if (t.id === 'gq') { gq = t.value; $('#glist').innerHTML = gList(); }
   else if (t.id === 'mq') { mq = t.value; $('#mlist').innerHTML = mList(); }
   else if (t.id === 'certname') { S.name = t.value; save(); }
-  else if (t.dataset.task) { const id = t.dataset.task; S.tasks = S.tasks || {}; S.tasks[id] = Object.assign({r: {}}, S.tasks[id], {a: t.value}); clearTimeout(taskTm); taskTm = setTimeout(save, 500); }
+  else if (t.dataset.field) { const id = t.dataset.field; S.field = S.field || {}; S.field[id] = Object.assign({}, S.field[id], {n: t.value}); clearTimeout(taskTm); taskTm = setTimeout(save, 500); }
+  else if (t.dataset.task) { const id = t.dataset.task; S.tasks = S.tasks || {}; S.tasks[id] = Object.assign({r: {}}, S.tasks[id], {a: t.value}); clearTimeout(taskTm); taskTm = setTimeout(save, 500); if (window.PMR) { const btn = document.querySelector(`[data-aiw="${id}"] button`); if (btn && btn.disabled === (t.value.trim().length > 20)) aiRefresh(id); } }
   else if (t.id === 'lq') { lq = t.value; $('#lres').innerHTML = lSearch(); }
   else if (t.dataset.act === 'calc') calcRun(+t.dataset.i);
 });
