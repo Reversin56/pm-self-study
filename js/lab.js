@@ -25,7 +25,7 @@ const openCase = c => dbs[c.id] || (dbs[c.id] = loadSQL().then(SQL => {
     db.run('BEGIN'); rows.forEach(r => q.run(r)); db.run('COMMIT'); q.free();
   }
   const exp = {};
-  c.stages.forEach((s, i) => { if (s.k !== 'sql') return; if (s.expect != null) { exp[i] = s.expect; return; } const r = db.exec(s.sol).pop(); exp[i] = s.pickRow ? s.pickRow(r.values) : r.values[0][0]; });
+  c.stages.forEach((s, i) => { if (s.k !== 'sql') return; if (s.expect != null) { exp[i] = s.expect; return; } const r = db.exec(s.check || s.sol).pop(); exp[i] = s.pickRow ? s.pickRow(r.values) : r.values[0][0]; });
   return {db, exp, facts: c.facts ? c.facts(data) : {}};
 }));
 const run = (db, q) => { const r = db.exec(q); return r.length ? r[r.length - 1] : {columns: [], values: []}; };
