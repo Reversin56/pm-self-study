@@ -354,3 +354,17 @@ details.fold .fb>:first-child{margin-top:0}
 .bub.me{align-self:flex-end;background:#fde7d6;border:1.5px solid #f3c8a6}
 .chatin .ta{width:100%;box-sizing:border-box}
 @media(max-width:600px){.bub{max-width:94%}.chatbox{max-height:none}}
+
+/* «Глубже» block in lessons */
+.deep{margin:36px 0 8px;padding-top:8px;border-top:2px solid var(--ink)}
+.deeph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.deeph h2{margin:10px 0 4px}
+.deep h3{margin:0 0 8px;font-size:22px}
+.dcase,.derr,.ddoc{margin:16px 0;padding:18px 20px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.dtag{display:inline-block;font-size:13px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.dcase p{margin:0 0 10px}.dtake{border-left:4px solid var(--acc);padding:6px 0 6px 12px;margin-top:12px!important}
+.derr ul{list-style:none;margin:0;padding:0}.derr li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.derr li:first-child{border-top:0}.dno{color:#b3261e}.dyes{color:#1b6e3a}
+.dlines{margin-top:8px}.dline{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:10px 0;border-top:1px dashed var(--line)}
+.dtxt{font-family:Georgia,serif;background:#fffdf8;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.dnote{font-size:14px;color:var(--mute);align-self:center}.dnote:not(:empty)::before{content:"← ";color:var(--acc);font-weight:700}
+@media(max-width:700px){.derr li,.dline{grid-template-columns:minmax(0,1fr);gap:4px}.dnote:not(:empty)::before{content:"↑ "}}

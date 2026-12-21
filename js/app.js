@@ -29,7 +29,8 @@ const timeOf = l => {
   const dia = [...b.matchAll(/data-dia="([^"]+)"/g)].reduce((a, x) => a + diaWords((D.dia || {})[x[1]]), 0);
   const mc = [...b.matchAll(/data-mc="([^"]+)"/g)].reduce((a, x) => a + x[1].split(',').length * 30, 0);
   const tl = ((D.tldr || {})[l.id] || []).reduce((a, x) => a + wordsOf(x), 0);
-  const read = Math.max(1, Math.round((wordsOf(b) + dia + mc + tl) / 120));
+  const dp = (D.deep || {})[l.id], dw = dp ? wordsOf(JSON.stringify(dp).replace(/["\[\]{},:]/g, ' ')) : 0;
+  const read = Math.max(1, Math.round((wordsOf(b) + dia + mc + tl + dw) / 120));
   const prac = Math.round((l.q || []).length + (b.match(/data-widget=/g) || []).length * 3);
   return {read, prac, min: read + prac};
 };
@@ -243,6 +244,16 @@ ${open ? `<div class="wg"><h5>Самопроверка по критериям</
   : `<button class="btn sm" data-act="taskopen" data-id="${id}">Проверить себя по критериям</button>`}</section>`;
 };
 
+/* «Глубже»: a real company case, typical mistakes and an annotated document (D.deep, js/deep*.js) */
+const deepBlock = id => {
+  const d = (D.deep || {})[id]; if (!d) return '';
+  const para = t => t.split(/\n\n+/).map(x => `<p>${esc(x)}</p>`).join('');
+  return `<section class="deep" aria-label="Глубже"><div class="deeph"><h2>Глубже</h2><span class="muted">кейс компании, типичные ошибки и разбор документа</span></div>
+${d.cs ? `<div class="dcase"><span class="dtag">Кейс · ${esc(d.cs.co)}</span><h3>${esc(d.cs.t)}</h3>${para(d.cs.p)}<p class="dtake"><b>Вывод для PM.</b> ${esc(d.cs.take)}</p></div>` : ''}
+${d.err ? `<div class="derr"><h3>Типичные ошибки</h3><ul>${d.err.map(e => `<li><span class="dno">✗ ${esc(e[0])}</span><span class="dyes">✓ ${esc(e[1])}</span></li>`).join('')}</ul></div>` : ''}
+${d.doc ? `<div class="ddoc"><h3>Разбор документа: ${esc(d.doc.t)}</h3>${d.doc.ctx ? `<p class="muted">${esc(d.doc.ctx)}</p>` : ''}<div class="dlines">${d.doc.lines.map(x => `<div class="dline"><div class="dtxt">${esc(x[0])}</div><div class="dnote">${x[1] ? esc(x[1]) : ''}</div></div>`).join('')}</div></div>` : ''}
+</section>`;
+};
 views.l = id => {
   const idx = LESSONS.findIndex(x => x.id === id); if (idx < 0) return views.home();
   const l = LESSONS[idx], m = l.mod, prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
@@ -257,6 +268,7 @@ views.l = id => {
 <div class="lmeta"><span>Урок ${li + 1} из ${m.lessons.length}</span><span>·</span><span>${tmLbl(l)}</span>${bar(m.lessons.filter(x => S.done[x.id]).length, m.lessons.length)}</div>
 ${window.PMV ? PMV.tldr(l) : ''}
 <div class="body">${window.PMV ? PMV.enhance(l) : l.body}</div>
+${deepBlock(id)}
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
 ${taskBlock(id)}
 <div class="endbar">${prev ? `<a class="btn ghost" href="#l-${prev.id}" title="${esc(prev.title)}">← Назад</a>` : '<span></span>'}<div class="r">${!next || next.mod !== m ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}${S.done[id]
