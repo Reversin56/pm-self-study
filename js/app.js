@@ -79,6 +79,8 @@ const merge = (a, b) => {
   r.cards = Object.assign({}, o.cards, n.cards);
   r.tasks = Object.assign({}, o.tasks, n.tasks);
   r.field = Object.assign({}, o.field, n.field);
+  r.lab = Object.assign({}, o.lab, n.lab);
+  r.mentor = Object.assign({}, o.mentor, n.mentor);
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
   r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
@@ -152,11 +154,11 @@ ${due || tk ? `<div class="today">${due ? `<a href="#cards"><b>${due}</b> ${plur
 ${bySection(secRow)}
 <a class="note" href="#learn">Вся программа с модулями →</a></div>
 </section>
-<div class="sec"><h2>Практика</h2><a class="muted" href="#quiz">Квиз, карточки, SQL и экзамен →</a></div>
+<div class="sec"><h2>Практика</h2><a class="muted" href="#tasks">Задания, квиз, SQL и экзамен →</a></div>
 <div class="tools t4">
 <a class="tool" href="#sim"><span class="n">${S.sim && S.sim.best ? S.sim.best : '▶'}</span><b>Симулятор</b><span>${S.sim && S.sim.best ? 'лучший результат из 100' : 'год управления продуктом за 15 минут'}</span></a>
-<a class="tool" href="#tasks"><span class="n">${Object.keys(TASKS).length}</span><b>Задания</b><span>ответ текстом, критерии и пример</span></a>
-<a class="tool" href="#cases"><span class="n">${D.cases.length}</span><b>Кейсы</b><span>рабочие ситуации с разбором решений</span></a>
+<a class="tool" href="#mentor"><span class="n">${(D.mentor || []).length}</span><b>AI-ментор</b><span>собеседования и трудные разговоры в диалоге с Claude</span></a>
+<a class="tool" href="#lab"><span class="n">${(D.lab || []).length}</span><b>Большие кейсы</b><span>задача от руководителя, своя база данных и записка</span></a>
 <a class="tool" href="#project"><span class="n">${pj && pj.got ? Math.round(pj.got / pj.total * 100) + '%' : '10'}</span><b>Итоговый проект</b><span>${pj && pj.got ? 'кейса для портфолио готово' : 'шагов: кейс для портфолио'}</span></a>
 </div>
 ${recBlock()}
@@ -454,7 +456,7 @@ ${MODS.filter(m => m.lessons.some(l => TASKS[l.id])).map(m => `<div class="sec" 
 };
 
 /* ---------- router ---------- */
-const GROUPS = {practice: [['project', 'Проект'], ['cases', 'Кейсы'], ['tasks', 'Задания'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
+const GROUPS = {practice: [['project', 'Проект'], ['lab', 'Большие кейсы'], ['mentor', 'AI-ментор'], ['cases', 'Кейсы'], ['tasks', 'Задания'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
 const lastSub = {};
 const readbar = () => { const r = document.querySelector('.readbar i'); if (!r) return; const art = document.querySelector('.lesson article'); const h = art.offsetTop + art.offsetHeight - innerHeight; r.style.width = Math.min(100, Math.max(0, h > 0 ? scrollY / h * 100 : 100)) + '%'; };
 addEventListener('scroll', readbar, {passive: true});
@@ -468,6 +470,8 @@ function route(keepScroll) {
   else if (h === 'sql') { html = views.sql(); top = 'sql'; }
   else if (h === 'exam') { html = views.exam(); top = 'exam'; }
   else if (h === 'sim') { html = '<div data-widget="sim"></div>'; top = 'sim'; }
+  else if (h === 'lab' || h.startsWith('lab-')) { html = `<div data-widget="lab" data-key="${h}" class="labw"></div>`; top = 'lab'; }
+  else if (h === 'mentor' || h.startsWith('mentor-')) { html = `<div data-widget="mentor" data-key="${h}" class="labw"></div>`; top = 'mentor'; }
   else if (h === 'project') { html = '<div data-widget="project" class="projw"></div>'; top = 'project'; }
   else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
   else if (views[h]) html = views[h]();
@@ -485,7 +489,7 @@ function route(keepScroll) {
   if (!keepScroll) { const an = h.startsWith('learn-') && document.getElementById(h); if (an) an.scrollIntoView(); else window.scrollTo(0, 0); }
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
-if (window.PMR) setTimeout(() => PMR.onReady(() => { const h = location.hash; if (h.startsWith('#l-') || h === '#project' || h === '#tasks') rerender(); }), 0);
+if (window.PMR) setTimeout(() => PMR.onReady(() => { const h = location.hash; if (h.startsWith('#l-') || h === '#project' || h === '#tasks' || h.startsWith('#lab-') || h.startsWith('#mentor')) rerender(); }), 0);
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; if (location.hash === '#exam' && ex && ex.done) ex = null; route(); });
 
 /* ---------- events ---------- */

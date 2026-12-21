@@ -66,5 +66,11 @@ ${res.next ? `<p class="note">${esc(res.next)}</p>` : ''}</div>`;
     const msg = document.querySelector(`[data-aimsg="${key}"]`);
     (navigator.clipboard ? navigator.clipboard.writeText(prompt(args)) : Promise.reject()).then(() => { if (msg) msg.textContent = 'Запрос скопирован. Вставь его в AI-чат.'; }, () => { if (msg) msg.textContent = 'Не удалось скопировать.'; });
   };
-  return {state: () => st, onReady: f => (st === 'wait' ? subs.push(f) : f()), run, view, controls, copy, isBusy: k => !!busy[k]};
+  /* multi-turn chat for the AI mentor: turns = [{role, content}] starting and ending on user */
+  const chat = async (turns, onText, signal) => {
+    if (st !== 'ok') throw {code: 'not_granted'};
+    try { const r = await sample(turns, {cache: false, onText, signal, modelTier: 'default'}); return r.text; }
+    catch (e) { const c = e && e.code; if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) st = 'none'; throw e; }
+  };
+  return {chat, state: () => st, onReady: f => (st === 'wait' ? subs.push(f) : f()), run, view, controls, copy, isBusy: k => !!busy[k]};
 })();
