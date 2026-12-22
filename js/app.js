@@ -82,6 +82,8 @@ const merge = (a, b) => {
   r.field = Object.assign({}, o.field, n.field);
   r.lab = Object.assign({}, o.lab, n.lab);
   r.mentor = Object.assign({}, o.mentor, n.mentor);
+  r.exo = Object.assign({}, o.exo, n.exo);
+  r.plan = Object.assign({}, o.plan, n.plan);
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
   r.exam = Object.assign({}, o.exam, n.exam, {best: Math.max((o.exam || {}).best || 0, (n.exam || {}).best || 0)});
@@ -153,7 +155,7 @@ ${due || tk ? `<div class="today">${due ? `<a href="#cards"><b>${due}</b> ${plur
 </div>
 <div class="hpath"><div class="sec" style="margin:0 0 6px"><h2 style="font-size:28px">Ваш путь</h2><span class="muted">${done} из ${all} уроков</span></div>
 ${bySection(secRow)}
-<a class="note" href="#learn">Вся программа с модулями →</a></div>
+<a class="note" href="#plan">Программа на 12 недель: уроки, кейсы и практика по неделям →</a></div>
 </section>
 <div class="sec"><h2>Практика</h2><a class="muted" href="#tasks">Задания, квиз, SQL и экзамен →</a></div>
 <div class="tools t4">
@@ -184,7 +186,7 @@ const modCard = m => { const i = MODS.indexOf(m), [a, b] = modProgress(m); retur
 <h3>${esc(m.title)}</h3><p>${esc(m.short)}</p>
 ${bar(a, b)}<div class="meta"><span>${a} из ${b}</span><span>${a === b ? 'Готово' : a ? 'В процессе' : 'Не начат'}</span></div>
 </a>`; };
-views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Идите по этапам основы сверху вниз. Трек AI PM и дополнительные модули можно брать после основы или параллельно, по интересу.</p>
+views.learn = () => `<h1>Уроки</h1><p class="muted" style="margin-top:-4px">Идите по этапам основы сверху вниз. Трек AI PM и дополнительные модули можно брать после основы или параллельно, по интересу. Если удобнее по расписанию, откройте <a href="#plan">программу на 12 недель</a>: там уроки собраны вместе с кейсами и практикой.</p>
 <div class="filters" style="margin-top:14px"><input class="search" id="lq" type="search" placeholder="Поиск по урокам: retention, агент, RICE, переговоры…" value="${esc(lq)}" aria-label="Поиск по урокам"></div><div id="lres">${lSearch()}</div>
 ${bySection((x, ms) => `<div class="sec lsec" id="learn-${x.id}"><h2>${esc(x.title)}${x.kind !== 'core' ? '' : ' <span class="pill">Основа PM</span>'}</h2><span class="muted">${esc(x.sub)}</span></div>
 <div class="grid">${ms.map(modCard).join('')}</div>`)}`;
@@ -300,10 +302,12 @@ const exStart = () => {
   EXMODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
   ex = {items: shuffle(picked).slice(0, EXN).map(q => ({...q, order: shuffle(q.o.map((_, i) => i)), pick: null})), i: 0, done: false};
 };
+const openPassed = () => { const o = window.W && W.openScore && W.openScore(); return o && o.n === (D.examOpen || []).length && o.pct >= 70; };
 views.exam = () => {
-  if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">${EXN} вопросов из всех ${MODS.length} модулей. Ответы и разбор покажем в конце. Порог для сертификата: 80%.</p>
+  if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">Две части. Тестовая: ${EXN} вопросов из всех ${MODS.length} модулей, порог 80%. Открытая: шесть рабочих ситуаций, ответы проверяет Claude, порог 70%. Сертификат выдаётся за тестовую часть, а сданная открытая часть указывается в нём отдельно.</p><h2 style="font-size:28px;margin:22px 0 6px">Тестовая часть</h2>
 ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best}%</b><span>лучший результат</span></div><div class="stat"><b>${S.exam.last}%</b><span>последний</span></div><div class="stat"><b>${S.exam.n || 1}</b><span>попыток</span></div></div>` : ''}
-<button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}<div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>`;
+<button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}<div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>
+<div data-widget="examopen" data-key="exo" class="labw" style="margin-top:36px;max-width:860px"></div>`;
   if (ex.done) return exResult();
   const x = ex.items[ex.i];
   return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><div class="qhead"><span class="muted">Вопрос ${ex.i + 1} из ${ex.items.length} · ${esc(x.lesson.mod.title)}</span><span class="muted">Ответов: ${ex.items.filter(y => y.pick != null).length}</span></div>${bar(ex.i, ex.items.length)}
@@ -314,7 +318,7 @@ let exCert = false;
 const certText = () => `${MODS.length} ${plural(MODS.length, 'модуль', 'модуля', 'модулей')}: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.`;
 const certDate = () => new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'});
 const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
-<input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>.</p>
+<input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>${openPassed() ? ` и открытую часть с письменными ответами на рабочие ситуации с результатом <b>${W.openScore().pct}%</b>` : ''}.</p>
 <p class="muted">${certText()}</p>
 <p class="muted">${certDate()}</p></div><div class="row noprint" style="margin-top:12px">${PMSave.inClaude ? '<button class="btn" data-act="excertpng">Скачать сертификат (PNG)</button> <span class="note" id="certmsg"></span>' : '<button class="btn" data-act="exprint">Распечатать или сохранить в PDF</button>'}</div>`;
 const exResult = () => {
@@ -482,7 +486,8 @@ function route(keepScroll) {
   else if (h.startsWith('m-')) { html = views.m(h.slice(2)); top = 'learn'; }
   else if (h.startsWith('c-')) { html = views.c(h.slice(2)); top = 'cases'; }
   else if (h === 'sql') { html = views.sql(); top = 'sql'; }
-  else if (h === 'exam') { html = views.exam(); top = 'exam'; }
+  else if (h === 'exam' || h === 'exam-open') { html = views.exam(); top = 'exam'; }
+  else if (h === 'plan') { html = `<div data-widget="plan" data-key="plan" class="labw"></div>`; top = 'learn'; }
   else if (h === 'sim') { html = '<div data-widget="sim"></div>'; top = 'sim'; }
   else if (h === 'lab' || h.startsWith('lab-')) { html = `<div data-widget="lab" data-key="${h}" class="labw"></div>`; top = 'lab'; }
   else if (h === 'mentor' || h.startsWith('mentor-')) { html = `<div data-widget="mentor" data-key="${h}" class="labw"></div>`; top = 'mentor'; }
@@ -503,7 +508,7 @@ function route(keepScroll) {
   if (!keepScroll) { const an = h.startsWith('learn-') && document.getElementById(h); if (an) an.scrollIntoView(); else window.scrollTo(0, 0); }
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };
-if (window.PMR) setTimeout(() => PMR.onReady(() => { const h = location.hash; if (h.startsWith('#l-') || h === '#project' || h === '#tasks' || h.startsWith('#lab-') || h.startsWith('#mentor')) rerender(); }), 0);
+if (window.PMR) setTimeout(() => PMR.onReady(() => { const h = location.hash; if (h.startsWith('#l-') || h === '#project' || h === '#tasks' || h.startsWith('#lab-') || h.startsWith('#mentor') || h.startsWith('#exam')) rerender(); }), 0);
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c-')) run = null; if (location.hash.startsWith('#quiz')) qz = null; if (location.hash === '#exam' && ex && ex.done) ex = null; route(); });
 
 /* ---------- events ---------- */
@@ -566,7 +571,7 @@ document.addEventListener('click', e => {
   else if (act === 'excertpng') {
     const say = m => { const el = $('#certmsg'); if (el) el.textContent = m; };
     const name = (S.name || '').trim(); if (!name) { say('Сначала впишите имя в сертификат.'); $('#certname').focus(); return; }
-    PMSave.cert({name, pct: S.exam.best, text: certText(), date: certDate()}).then(b => PMSave.file('pm-certificate.png', b)).then(say, () => say('Не получилось создать картинку. Попробуйте ещё раз.'));
+    PMSave.cert({name, pct: S.exam.best, open: openPassed() ? W.openScore().pct : 0, text: certText(), date: certDate()}).then(b => PMSave.file('pm-certificate.png', b)).then(say, () => say('Не получилось создать картинку. Попробуйте ещё раз.'));
   }
 });
 const fcAnswer = yes => {

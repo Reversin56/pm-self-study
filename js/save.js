@@ -19,7 +19,7 @@ window.PMSave = (() => {
     catch (e) { return ERR[e && e.code] || NO; }
   };
   /* certificate as a picture: replaces printing inside Claude */
-  const cert = ({name, pct, text, date}) => new Promise((res, rej) => {
+  const cert = ({name, pct, open, text, date}) => new Promise((res, rej) => {
     const W = 1600, H = 1130, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = W; c.height = H;
     const head = '"Sofia Sans Condensed", sans-serif', body = '"Instrument Sans", sans-serif';
@@ -30,7 +30,7 @@ window.PMSave = (() => {
     x.fillStyle = '#ff4a1c'; x.font = `800 64px ${head}`; x.fillText('PM Самоучитель', W / 2, 180);
     x.fillStyle = '#5b5b5b'; x.font = `400 32px ${body}`; x.fillText('Сертификат подтверждает, что', W / 2, 280);
     x.fillStyle = '#111'; let s = 100; do { x.font = `800 ${s}px ${head}`; s -= 4; } while (s > 36 && x.measureText(name).width > W - 240); x.fillText(name, W / 2, 410);
-    x.font = `400 38px ${body}`; let y = lines(`успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом ${pct}%.`, 510, 54, W - 320);
+    x.font = `400 38px ${body}`; let y = lines(`успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом ${pct}%${open ? ` и открытую часть с результатом ${open}%` : ''}.`, 510, 54, W - 320);
     x.fillStyle = '#5b5b5b'; x.font = `400 28px ${body}`; y = lines(text, y + 40, 42, W - 320);
     x.fillText(date, W / 2, y + 40);
     c.toBlob(b => b ? res(b) : rej(new Error('png')), 'image/png');
