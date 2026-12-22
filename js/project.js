@@ -108,4 +108,5 @@ ${window.PMR ? `<div data-aiw>${aiBlock(p, s)}</div>` : ''}
   render();
 };
 W.projectStats = () => { const p = PM.S().proj; if (!p) return null; return {got: STEPS.reduce((a, x) => a + stepDone(p, x), 0), total: STEPS.reduce((a, x) => a + x.r.length, 0)}; };
+W.projectStep = id => { const p = PM.S().proj, s = STEPS.find(x => x.id === id); return s ? [p ? stepDone(p, s) : 0, s.r.length, s.t] : null; };
 })();
