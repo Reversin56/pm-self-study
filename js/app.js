@@ -311,7 +311,7 @@ ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best
 <div class="nav2">${ex.i ? '<button class="btn ghost" data-act="exprev">← Назад</button>' : '<span></span>'}<button class="btn ${x.pick != null ? '' : 'ghost'}" data-act="exnext" ${x.pick == null ? 'disabled' : ''}>${ex.i + 1 < ex.items.length ? 'Дальше →' : 'Завершить экзамен'}</button></div></div>`;
 };
 let exCert = false;
-const certText = () => `${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.`;
+const certText = () => `${MODS.length} ${plural(MODS.length, 'модуль', 'модуля', 'модулей')}: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.`;
 const certDate = () => new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'});
 const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
 <input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>.</p>
