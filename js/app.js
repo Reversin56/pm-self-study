@@ -202,6 +202,8 @@ const extrasBlock = m => {
 <button class="btn sm ${f.d ? 'good' : 'acc'}" data-act="fielddone" data-id="${m.id}">${f.d ? 'Сделано ✓' : 'Отметить выполненным'}</button></section>` : ''}
 ${rd ? `<section class="reading"><h3>Что почитать дальше</h3><ul>${rd.map(r => `<li><b>${r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}</b>${r.a ? ` <span class="muted">${esc(r.a)}</span>` : ''}<br><span class="note">${esc(r.w)}</span></li>`).join('')}</ul></section>` : ''}</div>`;
 };
+const freshBlock = m => { const f = D.fresh, ch = f && f.mods[m.id]; if (!ch) return '';
+  return `<div class="fresh"><b>Проверено: ${esc(f.checked)}.</b> AI меняется быстро, поэтому этот модуль сверяется с текущим положением дел раз в квартал, следующая проверка: ${esc(f.next)}.<ul>${ch.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`; };
 views.m = id => {
   const m = MODS.find(x => x.id === id); if (!m) return views.home();
   const [a, b] = modProgress(m);
@@ -214,6 +216,7 @@ views.m = id => {
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">${nxm ? `<a class="btn acc" href="#l-${nxm.id}">${a ? 'Продолжить: ' + esc(nxm.title) : 'Начать модуль'} →</a>` : `<a class="btn acc" href="#quiz-${m.id}">Пройти квиз по модулю</a>`}${nxm ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}</div>
 </div><img src="img/${m.id}.webp" alt="" width="800" height="603"></div>
 <div class="grid">${m.lessons.map((l, i) => `<a class="mod" href="#l-${l.id}"><span class="muted lnum" style="font-size:14px"><span class="dot ${S.done[l.id] ? 'done' : ''}" style="margin:0"></span>Урок ${i + 1} · ${l.min} мин</span><h3 style="font-size:24px">${esc(l.title)}</h3><div class="meta"><span>${(l.q || []).length} ${plural((l.q || []).length, 'вопрос', 'вопроса', 'вопросов')} для проверки</span><span>${S.done[l.id] ? 'Изучен' : ''}</span></div></a>`).join('')}</div>
+${freshBlock(m)}
 ${extrasBlock(m)}
 ${mNext(m) ? `<div class="nav2"><span></span><a class="btn ghost" href="#m-${mNext(m).id}">Следующий модуль: ${esc(mNext(m).title)} →</a></div>` : ''}`;
 };
