@@ -102,7 +102,7 @@ ${window.PMR ? `<div data-aiw>${aiBlock(p, s)}</div>` : ''}
     if (a === 'ai-copy') { PMR.copy('p:' + STEPS[p.cur].id, aiArgs(p, STEPS[p.cur])); return; }
     if (a === 'ex') { showEx = !showEx; const y = scrollY; render(); scrollTo(0, y); }
     else if (a === 'next' || a === 'prev') { p.cur += a === 'next' ? 1 : -1; PM.save(); render(); el.querySelector('h2').scrollIntoView({block: 'start'}); }
-    else if (a === 'md') { const u = URL.createObjectURL(new Blob([md(p)], {type: 'text/markdown'})); const l = document.createElement('a'); l.href = u; l.download = 'pm-project.md'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+    else if (a === 'md') PMSave.file('pm-project.md', md(p), 'text/markdown').then(t => { const m = el.querySelector('#pj-msg'); if (m) m.textContent = t; });
     else if (a === 'copy') { const m = el.querySelector('#pj-msg'); (navigator.clipboard ? navigator.clipboard.writeText(md(p)) : Promise.reject()).then(() => { m.textContent = 'Скопировано'; }, () => { m.textContent = 'Не удалось скопировать, используйте скачивание'; }); }
   });
   render();
