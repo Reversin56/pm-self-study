@@ -311,10 +311,12 @@ ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best
 <div class="nav2">${ex.i ? '<button class="btn ghost" data-act="exprev">← Назад</button>' : '<span></span>'}<button class="btn ${x.pick != null ? '' : 'ghost'}" data-act="exnext" ${x.pick == null ? 'disabled' : ''}>${ex.i + 1 < ex.items.length ? 'Дальше →' : 'Завершить экзамен'}</button></div></div>`;
 };
 let exCert = false;
+const certText = () => `${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.`;
+const certDate = () => new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'});
 const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
 <input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>.</p>
-<p class="muted">${MODS.length} модулей: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.</p>
-<p class="muted">${new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'})}</p></div><div class="row noprint" style="margin-top:12px"><button class="btn" data-act="exprint">Распечатать или сохранить в PDF</button></div>`;
+<p class="muted">${certText()}</p>
+<p class="muted">${certDate()}</p></div><div class="row noprint" style="margin-top:12px">${PMSave.inClaude ? '<button class="btn" data-act="excertpng">Скачать сертификат (PNG)</button> <span class="note" id="certmsg"></span>' : '<button class="btn" data-act="exprint">Распечатать или сохранить в PDF</button>'}</div>`;
 const exResult = () => {
   const n = ex.items.length, ok = ex.items.filter(x => x.pick === x.a).length, pct = Math.round(ok / n * 100);
   const by = {};
@@ -545,8 +547,7 @@ document.addEventListener('click', e => {
   else if (act === 'reset2') { S = blank(); fcQ = null; save(); route(); }
   else if (act === 'exp') {
     let sim = null; try { sim = JSON.parse(localStorage.getItem('pm-sim-v1')); } catch (err) {}
-    const blob = new Blob([JSON.stringify({app: 'pm-selfstudy', v: 1, saved: new Date().toISOString(), progress: S, sim}, null, 1)], {type: 'application/json'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pm-progress-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    PMSave.file('pm-progress-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({app: 'pm-selfstudy', v: 1, saved: new Date().toISOString(), progress: S, sim}, null, 1), 'application/json').then(m => { const el = $('#impmsg'); if (el) el.textContent = m; });
   }
   else if (act === 'exgo') { exStart(); exCert = false; route(); }
   else if (act === 'excert') { exCert = true; rerender(); }
@@ -562,6 +563,11 @@ document.addEventListener('click', e => {
     save(); route();
   }
   else if (act === 'exprint') { window.print(); }
+  else if (act === 'excertpng') {
+    const say = m => { const el = $('#certmsg'); if (el) el.textContent = m; };
+    const name = (S.name || '').trim(); if (!name) { say('Сначала впишите имя в сертификат.'); $('#certname').focus(); return; }
+    PMSave.cert({name, pct: S.exam.best, text: certText(), date: certDate()}).then(b => PMSave.file('pm-certificate.png', b)).then(say, () => say('Не получилось создать картинку. Попробуйте ещё раз.'));
+  }
 });
 const fcAnswer = yes => {
   const c = fcQ.shift(); if (!c) return;
