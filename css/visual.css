@@ -384,3 +384,5 @@ details.fold .fb>:first-child{margin-top:0}
 .pitem:hover{border-color:var(--ink)}.pitem .dot{margin-top:6px;flex:none}.dot.half{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}
 .pcan{margin:12px 18px 16px;padding:8px 12px;border-left:4px solid var(--acc);font-size:15px}
 @media(max-width:700px){.pweek summary{grid-template-columns:40px minmax(0,1fr)}.pp{grid-column:1/-1}}
+
+.fresh{margin:24px 0;padding:14px 18px;border:1.5px dashed var(--acc);border-radius:14px;max-width:860px}.fresh ul{margin:8px 0 0;padding-left:20px}
