@@ -480,7 +480,7 @@ ${slider('ch-arpu', 'Выручка с активного пользовател
     const K = 12, mon = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'], r = rng(9);
     let g = `<div class="scroll"><table class="res heat"><thead><tr><th>Когорта</th>${Array.from({length: K}, (v, m) => `<th>М${m}</th>`).join('')}</tr></thead><tbody>`;
     for (let c = 0; c < K; c++) { const pl = Math.min(st.m1 / 100, (st.pl + (c + 1 >= st.from ? st.imp : 0)) / 100); g += `<tr><td>${mon[c]}</td>`;
-      for (let m = 0; m < K; m++) { if (c + m >= K) { g += '<td></td>'; continue; } const v = clamp(ret(m, pl) * (m ? 1 + 0.04 * gauss(r) : 1), 0, 1); g += `<td style="background:color-mix(in srgb, var(--acc) ${Math.round(Math.sqrt(v) * 90 + 5)}%, var(--bg));color:${v > 0.3 ? 'var(--accink)' : 'var(--ink)'}">${Math.round(v * 100)}</td>`; }
+      for (let m = 0; m < K; m++) { if (c + m >= K) { g += '<td></td>'; continue; } const v = clamp(ret(m, pl) * (m ? 1 + 0.04 * gauss(r) : 1), 0, 1); g += `<td style="background:color-mix(in srgb, var(--acc) ${Math.round(Math.sqrt(v) * 90 + 5)}%, var(--bg));color:light-dark(#111111,#ffffff)">${Math.round(v * 100)}</td>`; }
       g += '</tr>'; }
     g += '</tbody></table></div>';
     const plO = Math.min(st.m1, st.pl) / 100, plN = Math.min(st.m1, st.pl + st.imp) / 100, M = 24;
