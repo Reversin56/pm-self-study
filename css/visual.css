@@ -370,6 +370,14 @@ details.fold .fb>:first-child{margin-top:0}
 .dnote{font-size:14px;color:var(--mute);align-self:center}.dnote:not(:empty)::before{content:"← ";color:var(--acc);font-weight:700}
 @media(max-width:700px){.derr li,.dline{grid-template-columns:minmax(0,1fr);gap:4px}.dnote:not(:empty)::before{content:"↑ "}}
 
+/* formula check */
+.fxo{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+.fxq{margin-top:18px}.wg .q{font-weight:600;font-size:17px;margin-bottom:12px}
+.fxin{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fxin .search{flex:1 1 140px;max-width:220px;min-width:0}
+.fxlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
+.fxlist button{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px}
+.fxlist .dot{margin-top:5px;flex:none}
+
 /* 12-week program */
 .plan{display:flex;flex-direction:column;gap:10px;margin:20px 0}
 .pweek{border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
@@ -385,11 +393,3 @@ details.fold .fb>:first-child{margin-top:0}
 .pitem:hover{border-color:var(--ink)}.pitem .dot{margin-top:6px;flex:none}.dot.half{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}
 .pcan{margin:12px 18px 16px;padding:8px 12px;border-left:4px solid var(--acc);font-size:15px}
 @media(max-width:700px){.pweek summary{grid-template-columns:40px minmax(0,1fr)}.pp{grid-column:1/-1}}
-
-/* formula check */
-.fxo{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
-.fxq{margin-top:18px}.wg .q{font-weight:600;font-size:17px;margin-bottom:12px}
-.fxin{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fxin .search{flex:1 1 140px;max-width:220px;min-width:0}
-.fxlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
-.fxlist button{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px}
-.fxlist .dot{margin-top:5px;flex:none}
