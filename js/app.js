@@ -31,7 +31,7 @@ const timeOf = l => {
   const tl = ((D.tldr || {})[l.id] || []).reduce((a, x) => a + wordsOf(x), 0);
   const dp = (D.deep || {})[l.id], dw = dp ? wordsOf(JSON.stringify(dp).replace(/["\[\]{},:]/g, ' ')) : 0;
   const read = Math.max(1, Math.round((wordsOf(b) + dia + mc + tl + dw) / 120));
-  const prac = Math.round((l.q || []).length + (b.match(/data-widget=/g) || []).length * 3);
+  const prac = Math.round((l.q || []).length + (b.match(/data-widget=/g) || []).length * 3 + (window.PMF ? PMF.ids(l.id).length * 2 : 0));
   return {read, prac, min: read + prac};
 };
 const LESSONS = MODS.flatMap(m => m.lessons.map(l => { Object.assign(l, timeOf(l)); return {...l, mod: m}; }));
@@ -83,6 +83,7 @@ const merge = (a, b) => {
   r.lab = Object.assign({}, o.lab, n.lab);
   r.mentor = Object.assign({}, o.mentor, n.mentor);
   r.exo = Object.assign({}, o.exo, n.exo);
+  r.fx = Object.assign({}, o.fx, n.fx);
   r.plan = Object.assign({}, o.plan, n.plan);
   r.sql = Object.assign({}, o.sql, n.sql);
   r.sim = Object.assign({}, o.sim, n.sim, {best: Math.max((o.sim || {}).best || 0, (n.sim || {}).best || 0)});
@@ -271,6 +272,7 @@ views.l = id => {
 ${window.PMV ? PMV.tldr(l) : ''}
 <div class="body">${window.PMV ? PMV.enhance(l) : l.body}</div>
 ${deepBlock(id)}
+${window.PMF && PMF.has(id) ? `<div data-widget="fcheck" data-key="fx-${id}"></div>` : ''}
 ${l.q && l.q.length ? `<section class="check"><h3>Проверь себя</h3>${l.q.map((q, i) => qBlock(l.id + ':' + i, q, i)).join('')}</section>` : ''}
 ${taskBlock(id)}
 <div class="endbar">${prev ? `<a class="btn ghost" href="#l-${prev.id}" title="${esc(prev.title)}">← Назад</a>` : '<span></span>'}<div class="r">${!next || next.mod !== m ? `<a class="btn ghost" href="#quiz-${m.id}">Квиз по модулю</a>` : ''}${S.done[id]
@@ -474,7 +476,7 @@ ${MODS.filter(m => m.lessons.some(l => TASKS[l.id])).map(m => `<div class="sec" 
 };
 
 /* ---------- router ---------- */
-const GROUPS = {practice: [['project', 'Проект'], ['lab', 'Большие кейсы'], ['mentor', 'AI-ментор'], ['cases', 'Кейсы'], ['tasks', 'Задания'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
+const GROUPS = {practice: [['project', 'Проект'], ['lab', 'Большие кейсы'], ['mentor', 'AI-ментор'], ['cases', 'Кейсы'], ['tasks', 'Задания'], ['quiz', 'Квиз'], ['cards', 'Карточки'], ['formulas', 'Формулы'], ['sql', 'SQL-тренажёр'], ['exam', 'Экзамен']], ref: [['glossary', 'Глоссарий'], ['metrics', 'Метрики'], ['frameworks', 'Фреймворки']]};
 const lastSub = {};
 const readbar = () => { const r = document.querySelector('.readbar i'); if (!r) return; const art = document.querySelector('.lesson article'); const h = art.offsetTop + art.offsetHeight - innerHeight; r.style.width = Math.min(100, Math.max(0, h > 0 ? scrollY / h * 100 : 100)) + '%'; };
 addEventListener('scroll', readbar, {passive: true});
@@ -491,6 +493,7 @@ function route(keepScroll) {
   else if (h === 'sim') { html = '<div data-widget="sim"></div>'; top = 'sim'; }
   else if (h === 'lab' || h.startsWith('lab-')) { html = `<div data-widget="lab" data-key="${h}" class="labw"></div>`; top = 'lab'; }
   else if (h === 'mentor' || h.startsWith('mentor-')) { html = `<div data-widget="mentor" data-key="${h}" class="labw"></div>`; top = 'mentor'; }
+  else if (h === 'formulas') { html = '<div data-widget="formulas" data-key="formulas" class="labw"></div>'; top = 'formulas'; }
   else if (h === 'project') { html = '<div data-widget="project" class="projw"></div>'; top = 'project'; }
   else if (h.startsWith('quiz')) { html = views.quiz(h.slice(5) || 'all'); top = 'quiz'; }
   else if (views[h]) html = views[h]();
