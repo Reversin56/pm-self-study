@@ -402,7 +402,7 @@ views.c = id => {
 <h1 style="font-size:clamp(32px,5vw,48px)">${esc(c.t)}</h1>
 <div class="situ"><b>Ситуация.</b> ${c.s}</div>
 ${steps}
-${fin ? `<div class="takeaway"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="score" style="color:var(--acc)">${score}/${c.st.length}</div><div><h3 style="margin:0">Главный вывод</h3><p style="margin:.3em 0 0">${esc(c.k)}</p></div></div></div>
+${fin ? `<div class="takeaway"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="score">${score}/${c.st.length}</div><div><h3 style="margin:0">Главный вывод</h3><p style="margin:.3em 0 0">${esc(c.k)}</p></div></div></div>
 <div class="nav2"><button class="btn ghost" data-act="crestart">Пройти заново</button>${nx ? `<a class="btn" href="#c-${nx.id}">Следующий кейс: ${esc(nx.t)} →</a>` : '<a class="btn" href="#cases">Все кейсы</a>'}</div>` : ''}`;
 };
 
