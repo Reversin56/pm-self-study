@@ -147,13 +147,15 @@ W.usecases = (el, key) => {
   const render = () => {
     const S = 320, X = f => 30 + (f - 0.5) / 5 * (S - 40), Y = v => S - 30 - (v - 0.5) / 5 * (S - 40);
     const quad = (x, y, t) => `<text x="${x}" y="${y}" font-size="12" fill="var(--mute)" text-anchor="middle">${t}</text>`;
-    const jit = i => ((i * 37) % 7 - 3) * 2.4;
+    /* ideas with equal scores share a cell: lay them out side by side */
+    const spread = P => P.map((p, i) => { const same = P.map((q, j) => j).filter(j => P[j][0] === p[0] && P[j][1] === p[1]), k = same.indexOf(i), c = Math.ceil(Math.sqrt(same.length)), rows = Math.ceil(same.length / c), gap = c > 2 ? 18.5 : 23; return [X(p[1]) + (k % c - (c - 1) / 2) * gap, Y(p[0]) + (Math.floor(k / c) - (rows - 1) / 2) * gap, c > 2 ? 9 : 11]; });
+    const me = spread(UC.map((u, i) => [st.v[i], st.f[i]])), ex = spread(UC.map(u => [u[1], u[2]]));
     let svg = `<rect x="${X(3)}" y="10" width="${S - 10 - X(3)}" height="${Y(3) - 10}" fill="var(--oksoft)"/><line x1="${X(3)}" x2="${X(3)}" y1="10" y2="${S - 30}" stroke="var(--line)"/><line x1="30" x2="${S - 10}" y1="${Y(3)}" y2="${Y(3)}" stroke="var(--line)"/>`
       + quad((X(3) + S - 10) / 2, 26, 'Быстрые победы') + quad((30 + X(3)) / 2, 26, 'Стратегические ставки') + quad((X(3) + S - 10) / 2, S - 38, 'Мелкие улучшения') + quad((30 + X(3)) / 2, S - 38, 'Не делать')
       + `<text x="${S / 2}" y="${S - 8}" font-size="12" fill="var(--mute)" text-anchor="middle">Реализуемость →</text><text x="12" y="${S / 2}" font-size="12" fill="var(--mute)" text-anchor="middle" transform="rotate(-90 12 ${S / 2})">Ценность →</text>`;
     UC.forEach((u, i) => {
-      if (st.show) svg += `<line x1="${X(st.f[i]) + jit(i)}" y1="${Y(st.v[i]) + jit(i + 3)}" x2="${X(u[2]) + jit(i)}" y2="${Y(u[1]) + jit(i + 3)}" stroke="var(--mute)" stroke-dasharray="2 3"/><circle cx="${X(u[2]) + jit(i)}" cy="${Y(u[1]) + jit(i + 3)}" r="11" fill="none" stroke="var(--ok)" stroke-width="2"/>`;
-      svg += `<circle cx="${X(st.f[i]) + jit(i)}" cy="${Y(st.v[i]) + jit(i + 3)}" r="11" fill="var(--acc)"/><text x="${X(st.f[i]) + jit(i)}" y="${Y(st.v[i]) + jit(i + 3) + 4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text>`;
+      if (st.show) svg += `<line x1="${me[i][0]}" y1="${me[i][1]}" x2="${ex[i][0]}" y2="${ex[i][1]}" stroke="var(--mute)" stroke-dasharray="2 3"/><circle cx="${ex[i][0]}" cy="${ex[i][1]}" r="${ex[i][2]}" fill="none" stroke="var(--ok)" stroke-width="2"/>`;
+      svg += `<circle cx="${me[i][0]}" cy="${me[i][1]}" r="${me[i][2]}" fill="var(--acc)"/><text x="${me[i][0]}" y="${me[i][1] + 4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text>`;
     });
     const diff = UC.reduce((s, u, i) => s + Math.abs(u[1] - st.v[i]) + Math.abs(u[2] - st.f[i]), 0);
     el.innerHTML = `<h5>Матрица AI-инициатив</h5>
@@ -206,7 +208,7 @@ W.maturity = (el, key) => {
     const R = 110, C = 150, n = MAT.length, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * v / 4; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
     let svg = '';
     for (let l = 1; l <= 4; l++) svg += `<polygon points="${MAT.map((_, i) => pt(i, l).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`;
-    MAT.forEach((m, i) => { const [x, y] = pt(i, 4.9); svg += `<line x1="${C}" y1="${C}" x2="${pt(i, 4)[0]}" y2="${pt(i, 4)[1]}" stroke="var(--line)"/><text x="${x}" y="${y + 4}" font-size="12" text-anchor="middle" fill="var(--ink)">${esc(m[0])}</text>`; });
+    MAT.forEach((m, i) => { const [x, y] = pt(i, 4.9); svg += `<line x1="${C}" y1="${C}" x2="${pt(i, 4)[0]}" y2="${pt(i, 4)[1]}" stroke="var(--line)"/><text font-size="12" text-anchor="middle" fill="var(--ink)">${(m[0].length > 10 ? m[0].replace(' ', '\n').split('\n') : [m[0]]).map((t, k, a) => `<tspan x="${x}" y="${y + 4 + (k - (a.length - 1) / 2) * 14}">${esc(t)}</tspan>`).join('')}</text>`; });
     svg += `<polygon points="${st.lv.map((v, i) => pt(i, v).join(',')).join(' ')}" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2.5"/>`;
     const avg = st.lv.reduce((a, b) => a + b, 0) / n, weak = st.lv.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).slice(0, 2);
     const stage = avg < 1.75 ? 'Исследование: AI пока не используется системно' : avg < 2.5 ? 'Эксперименты: отдельные пилоты без системы' : avg < 3.25 ? 'Внедрение: AI в ключевых процессах' : 'Трансформация: AI часть бизнес-модели';

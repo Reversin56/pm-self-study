@@ -15,9 +15,9 @@ W.aha = (el, key) => {
   const render = () => {
     el.innerHTML = `<h5>Найдите метрику активации</h5>
 <p class="muted" style="margin:0 0 10px">Фитнес-приложение. Для каждого действия: какая доля новичков сделала его в первую неделю и retention на 30-й день у сделавших и у остальных. Какое действие взять метрикой активации?</p>
-<div class="bars">${AHA.map((a, i) => `<div style="cursor:pointer;${st.pick === i ? 'outline:2px solid var(--ink);border-radius:8px' : ''}" data-i="${i}"><span><b>${esc(a[0])}</b><br><small class="muted">сделали ${a[1]}% новых</small></span><span style="display:grid;gap:3px">
-<span style="display:flex;align-items:center;gap:6px"><i style="width:${a[2] * 0.7}%;height:12px;padding:0"></i><small style="white-space:nowrap">${a[2]}% у сделавших</small></span>
-<span style="display:flex;align-items:center;gap:6px"><i style="width:${a[3] * 0.7}%;height:12px;padding:0;background:var(--mute)"></i><small style="white-space:nowrap">${a[3]}% у остальных</small></span></span></div>`).join('')}</div>
+<div class="bars">${AHA.map((a, i) => `<div style="cursor:pointer;${st.pick === i ? 'outline:2px solid var(--ink);border-radius:8px' : ''}" data-i="${i}"><span><b>${i + 1}. ${esc(a[0])}</b><br><small class="muted">сделали ${a[1]}% новых</small></span><span style="display:grid;gap:3px">
+<span style="display:flex;align-items:center;gap:6px"><i style="width:${a[2] * 0.55}%;height:12px;padding:0"></i><small style="white-space:nowrap">${a[2]}% у сделавших</small></span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:${a[3] * 0.55}%;height:12px;padding:0;background:var(--mute)"></i><small style="white-space:nowrap">${a[3]}% у остальных</small></span></span></div>`).join('')}</div>
 <div class="row" style="margin-top:8px">${AHA.map((a, i) => `<button class="chip ${st.pick === i ? 'on' : ''}" data-i="${i}">${i + 1}</button>`).join('')}</div>
 ${st.pick >= 0 ? `<div class="why"><b class="${st.pick === 2 ? 'ok">Верно.' : 'no">Не лучший выбор.'}</b> ${esc(AHA[st.pick][4])}</div>` : ''}`;
   };
@@ -83,7 +83,7 @@ ${v('screens').split('\n').filter(Boolean).map((s, i) => `${i + 1}. ${s.trim()}`
 Сначала сделай только главный сценарий от первого до последнего экрана так, чтобы по нему можно было пройти кликами. Остальное добавим следующими шагами.`;
   };
   el.innerHTML = `<h5>Конструктор промпта для прототипа</h5><p class="muted" style="margin:0 0 8px">Заполните поля или оставьте пустыми, чтобы увидеть пример.</p>
-${PPF.map(([k, l, ph]) => `<label style="display:block;margin:8px 0"><b>${l}</b><textarea class="ta" data-k="${k}" rows="${k === 'screens' ? 4 : 2}" placeholder="${esc(ph)}">${esc(st[k])}</textarea></label>`).join('')}
+${PPF.map(([k, l, ph]) => `<label style="display:block;margin:8px 0"><b>${l}</b><textarea class="ta" data-k="${k}" rows="${k === 'screens' ? 4 : 3}" placeholder="${esc(ph)}">${esc(st[k])}</textarea></label>`).join('')}
 <pre class="formula" id="pp-out" style="white-space:pre-wrap"></pre><div class="row"><button class="btn sm acc" data-a="copy">Скопировать промпт</button><span class="note" id="pp-msg"></span></div>`;
   const upd = () => { el.querySelector('#pp-out').textContent = out(); };
   el.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { st[k] = e.target.value; upd(); } });

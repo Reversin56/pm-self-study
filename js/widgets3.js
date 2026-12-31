@@ -45,7 +45,7 @@ W.star = (el, key) => {
   const F = [['s', 'S: Ситуация', 'Контекст: компания, продукт, что происходило. Коротко.'], ['t', 'T: Задача', 'Ваша цель и зона ответственности.'], ['a', 'A: Действия', 'Что сделали лично вы, по шагам. Самая длинная часть.'], ['r', 'R: Результат', 'Чем закончилось, в цифрах. Чему научились.']];
   el.innerHTML = `<h5>Соберите ответ по STAR</h5>
 <p class="muted" style="margin:0 0 10px">Вопрос: <b>«Расскажите о случае, когда вам пришлось принять решение без достаточных данных».</b> Напишите свой ответ, а тренажёр проверит структуру.</p>
-${F.map(([k, l, h]) => `<label style="display:block;margin:8px 0"><b>${l}</b> <span class="muted" style="font-size:13px">${h}</span><textarea data-k="${k}" rows="${k === 'a' ? 4 : 2}" class="ta">${esc(st[k])}</textarea></label>`).join('')}
+${F.map(([k, l, h]) => `<label style="display:block;margin:8px 0"><b>${l}</b> <span class="muted" style="font-size:13px">${h}</span><textarea data-k="${k}" rows="${k === 'a' ? 6 : 4}" class="ta">${esc(st[k])}</textarea></label>`).join('')}
 <div class="row"><button class="btn sm acc" data-a="check">Проверить</button><button class="btn sm ghost" data-a="ex">Показать пример</button></div><div id="stres"></div>`;
   const check = () => {
     const L = k => st[k].trim().length, words = (st.a + ' ' + st.r).toLowerCase();
