@@ -22,7 +22,7 @@ window.PMSave = (() => {
   const cert = ({name, pct, open, text, date}) => new Promise((res, rej) => {
     const W = 1600, H = 1130, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = W; c.height = H;
-    const head = '"Sofia Sans Condensed", sans-serif', body = '"Instrument Sans", sans-serif';
+    const head = '"Sofia Sans Condensed", sans-serif', body = '"Onest", sans-serif';
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(40, 40, W - 80, H - 80);
     x.textAlign = 'center';

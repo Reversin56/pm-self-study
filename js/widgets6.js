@@ -1,6 +1,6 @@
 /* Widgets for the module "Math for ML and AI: intuition" */
 (() => {
-const {esc, clamp, rng, num, money, slider, lineChart, legend, fitCanvas, invPhi, Phi, pct, stats, chips} = WH;
+const {esc, clamp, rng, num, money, slider, fitW, lineChart, legend, fitCanvas, invPhi, Phi, pct, stats, chips} = WH;
 
 /* =============== 1. Embedding map and cosine similarity =============== */
 const EMB = [
@@ -10,6 +10,8 @@ const EMB = [
   ['кредит', 'Финансы', 248, 0.9], ['вклад', 'Финансы', 262, 0.6], ['ипотека', 'Финансы', 232, 0.72],
   ['бег', 'Спорт', 318, 0.85], ['йога', 'Спорт', 334, 0.55], ['футбол', 'Спорт', 300, 0.68]
 ].map(([w, g, a, r]) => ({w, g, x: r * Math.cos(a * Math.PI / 180), y: r * Math.sin(a * Math.PI / 180)}));
+/* labels that would hit a neighbour or the edge: [dx, dy, anchor] */
+const LAB = {'яблоко': [0, -.06, 'middle'], 'салат': [-.04, .02, 'end'], 'футбол': [0, .11, 'middle'], 'ипотека': [-.04, .02, 'end']};
 const cos = (a, b) => (a.x * b.x + a.y * b.y) / (Math.hypot(a.x, a.y) * Math.hypot(b.x, b.y) || 1);
 W.embed = (el, key) => {
   const st = WS[key] = WS[key] || {q: {x: 0.55, y: 0.45, w: 'запрос'}};
@@ -23,7 +25,7 @@ W.embed = (el, key) => {
 <line x1="-1.05" x2="1.05" y1="0" y2="0" stroke="var(--line)" stroke-width=".006"/><line y1="-1.05" y2="1.05" x1="0" x2="0" stroke="var(--line)" stroke-width=".006"/>`;
     for (const t of top.slice(0, 3)) g += `<line x1="0" y1="0" x2="${t[0].x}" y2="${-t[0].y}" stroke="var(--ok)" stroke-width=".01" opacity=".6"/>`;
     g += `<line x1="0" y1="0" x2="${q.x}" y2="${-q.y}" stroke="var(--acc)" stroke-width=".016" marker-end="url(#em-a)"/>`;
-    for (const e of EMB) { const on = near.has(e), me = e === q; g += `<g data-w="${esc(e.w)}" style="cursor:pointer"><circle cx="${e.x}" cy="${-e.y}" r="${me ? .035 : .025}" fill="${me ? 'var(--acc)' : on ? 'var(--ok)' : 'var(--mute)'}"/><text x="${e.x + .04}" y="${-e.y + .02}" font-size=".075" font-weight="${on || me ? 700 : 400}" fill="var(--ink)">${esc(e.w)}</text></g>`; }
+    for (const e of EMB) { const on = near.has(e), me = e === q; g += `<g data-w="${esc(e.w)}" style="cursor:pointer"><circle cx="${e.x}" cy="${-e.y}" r="${me ? .035 : .025}" fill="${me ? 'var(--acc)' : on ? 'var(--ok)' : 'var(--mute)'}"/><text x="${LAB[e.w] ? e.x + LAB[e.w][0] : e.x + .04}" y="${-e.y + (LAB[e.w] ? LAB[e.w][1] : .02)}" text-anchor="${LAB[e.w] ? LAB[e.w][2] : 'start'}" font-size=".075" font-weight="${on || me ? 700 : 400}" fill="var(--ink)">${esc(e.w)}</text></g>`; }
     if (!EMB.includes(q)) g += `<circle cx="${q.x}" cy="${-q.y}" r=".035" fill="var(--acc)"/>`;
     svg.innerHTML = g;
     el.querySelector('#em-r').innerHTML = `<table class="res"><thead><tr><th>Ближайшие к «${esc(q.w)}»</th><th>Косинус</th></tr></thead><tbody>${top.slice(0, 5).map(t => `<tr><td>${esc(t[0].w)} <span class="muted">(${esc(t[0].g)})</span></td><td>${num(t[1], 3)}</td></tr>`).join('')}</tbody></table>
@@ -39,6 +41,7 @@ W.embed = (el, key) => {
 };
 
 /* =============== 2. Dot product recommender =============== */
+const neg = v => v < 0 ? `(${num(v, 1)})` : num(v, 1);
 const DIMS = ['Экшен', 'Комедия', 'Романтика'];
 const MOVIES = [['Погоня в Токио', [2, 0.5, -1]], ['Свадебный переполох', [-1, 2, 1.5]], ['Последний рубеж', [2, -1, 0]], ['Летний роман', [-1.5, 0.5, 2]], ['Шпионы на пенсии', [1, 1.5, 0]], ['Ночной патруль', [1.5, 1, 0.5]], ['Письма из прошлого', [-1, -0.5, 2]], ['Стендап-тур', [-1, 2, -1]]];
 W.dotrec = (el, key) => {
@@ -49,7 +52,7 @@ ${DIMS.map((d, i) => slider('dr-' + i, 'Вкус пользователя: ' + d
     const sc = MOVIES.map(([t, v]) => [t, v, v.reduce((s, x, i) => s + x * st.u[i], 0)]).sort((a, b) => b[2] - a[2]), mx = Math.max(...sc.map(s => Math.abs(s[2])), 1);
     const [t0, v0, s0] = sc[0];
     el.querySelector('#dr-r').innerHTML = `<div class="bars">${sc.map(([t, v, s]) => `<div><span>${esc(t)}<br><small class="muted">[${v.map(x => num(x, 1)).join('; ')}]</small></span><i style="width:${clamp(Math.abs(s) / mx * 100, 2, 100)}%;${s < 0 ? 'background:var(--mute)' : ''}">${num(s, 2)}</i></div>`).join('')}</div>
-<p class="formula">«${esc(t0)}»: ${v0.map((x, i) => `${num(st.u[i], 1)} × ${num(x, 1)}`).join(' + ')} = ${num(s0, 2)}</p>
+<p class="formula">«${esc(t0)}»: ${v0.map((x, i) => `${neg(st.u[i])} × ${neg(x)}`).join(' + ')} = ${num(s0, 2)}</p>
 <div class="why">Скалярное произведение большое, когда большие значения совпадают по знаку. Это та же операция, что внутри нейрона (входы × веса) и в механизме внимания трансформера (запрос × ключ). Если векторы нормировать, получится косинусная близость из прошлого урока.</div>`;
   };
   el.addEventListener('input', e => { const m = e.target.id.match(/^dr-(\d)$/); if (!m) return; st.u[+m[1]] = +e.target.value; el.querySelector('#' + e.target.id + '-o').textContent = num(st.u[+m[1]], 1); calc(); });
@@ -198,8 +201,8 @@ ${slider('ev-n', 'Примеров в датасете', 0, NS.length - 1, 1, NS
   const calc = () => {
     const a = st.a / 100, b = st.b / 100, n = st.n, sa = Math.sqrt(a * (1 - a) / n), sb = Math.sqrt(b * (1 - b) / n), d = b - a, sd = Math.sqrt(sa * sa + sb * sb), z = d / sd, p = 2 * (1 - Phi(Math.abs(z)));
     const need = d ? Math.ceil((1.96 + 0.84) ** 2 * (a * (1 - a) + b * (1 - b)) / (d * d)) : Infinity;
-    const X = v => 30 + (v - 0.45) / 0.55 * 580, bar = (v, s, c, y, t) => `<line x1="${X(clamp(v - 1.96 * s, 0.45, 1))}" x2="${X(clamp(v + 1.96 * s, 0.45, 1))}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="8" stroke-linecap="round" opacity=".55"/><circle cx="${X(v)}" cy="${y}" r="7" fill="${c}"/><text x="${X(v)}" y="${y - 12}" font-size="13" text-anchor="middle" font-weight="600" fill="var(--ink)">${t}</text>`;
-    el.querySelector('#ev-r').innerHTML = `<svg viewBox="0 0 640 110" width="100%" style="display:block" aria-hidden="true">${[0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="92" stroke="var(--line)"/><text x="${X(v)}" y="106" font-size="12" text-anchor="middle" fill="var(--mute)">${v * 100}%</text>`).join('')}${bar(a, sa, 'var(--mute)', 36, 'A')}${bar(b, sb, 'var(--acc)', 76, 'B')}</svg>
+    const cw = fitW(640), X = v => 30 + (v - 0.45) / 0.55 * (cw - 60), bar = (v, s, c, y, t) => `<line x1="${X(clamp(v - 1.96 * s, 0.45, 1))}" x2="${X(clamp(v + 1.96 * s, 0.45, 1))}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="8" stroke-linecap="round" opacity=".55"/><circle cx="${X(v)}" cy="${y}" r="7" fill="${c}"/><text x="${X(v)}" y="${y - 12}" font-size="13" text-anchor="middle" font-weight="600" fill="var(--ink)">${t}</text>`;
+    el.querySelector('#ev-r').innerHTML = `<svg viewBox="0 0 ${cw} 110" width="100%" style="display:block" aria-hidden="true">${[0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="10" y2="92" stroke="var(--line)"/><text x="${X(v)}" y="106" font-size="12" text-anchor="middle" fill="var(--mute)">${v * 100}%</text>`).join('')}${bar(a, sa, 'var(--mute)', 36, 'A')}${bar(b, sb, 'var(--acc)', 76, 'B')}</svg>
 ${stats([['±' + num(1.96 * sa * 100, 1) + ' п.п.', '95% интервал для A'], [(d > 0 ? '+' : '') + num(d * 100, 0) + ' п.п., p = ' + (p < 0.001 ? '< 0,001' : num(p, 3)), 'разница B − A'], [isFinite(need) ? money(need) : '—', 'примеров нужно, чтобы надёжно увидеть такую разницу']])}
 <div class="why">${p < 0.05 ? '<b class="ok">Разница больше шума.</b>' : '<b class="no">Разница может быть случайной.</b>'} На 50 примерах интервал около ±10 п.п.: улучшение на 4 п.п. там не видно. Поскольку обе модели отвечают на одни и те же примеры, точнее сравнивать попарно: смотреть только примеры, где модели разошлись (тест Макнемара). Перед тем как радоваться новой версии промпта, проверьте, хватает ли примеров.</div>`;
   };

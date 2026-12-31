@@ -23,13 +23,17 @@ const fitCanvas = (cv, h) => {
 const num = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('ru-RU', {maximumFractionDigits: d});
 const money = v => Math.round(v).toLocaleString('ru-RU');
 
+/* chart width in px: narrower on phones, so labels are not scaled down */
+const fitW = w => Math.max(250, Math.min(w, document.documentElement.clientWidth - 76));
+
 /* SVG line chart. series: [{v:[...], c:'var(--acc)', dash}] */
 const lineChart = ({w = 640, h = 220, series, yMin, yMax, fmt = v => num(v), n, xl = i => i + 1, marks = [], ticks = 12}) => {
+  w = fitW(w); ticks = Math.min(ticks, Math.floor((w - 76) / 44));
   const all = series.flatMap(s => s.v).filter(v => isFinite(v));
   let lo = yMin != null ? yMin : Math.min(...all, 0), hi = yMax != null ? yMax : Math.max(...all, 1);
   if (!all.length) { lo = 0; hi = 1; }
   if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
-  const P = {l: 62, r: 14, t: 12, b: 26}, N = n || Math.max(2, ...series.map(s => s.v.length));
+  const P = {l: fmt(hi) === '' ? 16 : 62, r: 14, t: 12, b: 26}, N = n || Math.max(2, ...series.map(s => s.v.length));
   const X = i => P.l + i * (w - P.l - P.r) / (N - 1), Y = v => P.t + (hi - v) / (hi - lo) * (h - P.t - P.b);
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g += `<line x1="${P.l}" x2="${w - P.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${P.l - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(fmt(v))}</text>`; }
@@ -41,7 +45,7 @@ const lineChart = ({w = 640, h = 220, series, yMin, yMax, fmt = v => num(v), n, 
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;max-height:${h}px" aria-hidden="true">${g}${lines}</svg>`;
 };
 const legend = items => `<div class="legend">${items.map(([c, t, dash]) => `<span><i style="background:${c}${dash ? ';opacity:.6' : ''}"></i>${esc(t)}</span>`).join('')}</div>`;
-window.WH = {esc, clamp, rng, gauss, color, rgb, css, C0, C1, isDark, fitCanvas, num, money, lineChart, legend};
+window.WH = {esc, clamp, rng, gauss, color, rgb, css, C0, C1, isDark, fitCanvas, num, money, fitW, lineChart, legend};
 
 window.mountWidgets = root => {
   root.querySelectorAll('[data-widget]').forEach(el => {
@@ -88,7 +92,7 @@ W.neuron = (el, key) => {
   const upd = () => {
     for (const k of ['w1', 'w2', 'b']) { const i = el.querySelector('#n' + k); i.value = st[k]; el.querySelector('#n' + k + '-o').textContent = num(st[k]); }
     const z = st.w1 * st.px + st.w2 * st.py + st.b, p = sig(z), [ok, L] = stats();
-    el.querySelector('#nf').innerHTML = `z = ${num(st.w1)}·${num(st.px, 1)} + ${num(st.w2)}·${num(st.py, 1)} + (${num(st.b)}) = <b>${num(z)}</b><br>σ(z) = <b>${num(p)}</b> → ${p > 0.5 ? 'купит' : 'не купит'}`;
+    el.querySelector('#nf').innerHTML = `z = ${num(st.w1)}·${num(st.px, 1)} + ${st.w2 < 0 ? `(${num(st.w2)})` : num(st.w2)}·${num(st.py, 1)} + (${num(st.b)}) = <b>${num(z)}</b><br>σ(z) = <b>${num(p)}</b> → ${p > 0.5 ? 'купит' : 'не купит'}`;
     el.querySelector('#nacc').textContent = ok + '/' + USERS.length;
     el.querySelector('#nloss').textContent = num(L);
     draw();

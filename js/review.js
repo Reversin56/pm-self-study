@@ -41,7 +41,7 @@ ${answer}
     } catch (e) {
       const c = e && e.code;
       if (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed') st = 'none';
-      err[key] = c === 'rate_limited' ? 'Слишком много запросов. Попробуй через несколько минут.' : c === 'cancelled' ? '' : st === 'none' ? 'Разбор от Claude недоступен в этом окне. Можно скопировать запрос и вставить в любой AI-чат.' : 'Не получилось получить разбор. Попробуй ещё раз.';
+      err[key] = c === 'rate_limited' ? 'Слишком много запросов. Попробуйте через несколько минут.' : c === 'cancelled' ? '' : st === 'none' ? 'Разбор от Claude недоступен в этом окне. Можно скопировать запрос и вставить в любой AI-чат.' : 'Не получилось получить разбор. Попробуй ещё раз.';
       return null;
     } finally { delete busy[key]; }
   };
@@ -58,13 +58,13 @@ ${res.next ? `<p class="note">${esc(res.next)}</p>` : ''}</div>`;
   const controls = (key, hasAnswer, res, attrs) => {
     const e = err[key];
     if (busy[key]) return `<div class="aibar"><span class="aispin" aria-hidden="true"></span><span class="note">Claude читает ответ. Обычно это 15–60 секунд…</span></div>`;
-    if (st === 'ok') return `<div class="aibar"><button class="btn sm acc" ${attrs('run')} ${hasAnswer ? '' : 'disabled title="Сначала напиши ответ"'}>${res ? 'Проверить ещё раз' : 'Разбор от Claude'}</button><span class="note">${e ? esc(e) : 'Честная оценка по критериям и что поправить'}</span></div>`;
+    if (st === 'ok') return `<div class="aibar"><button class="btn sm acc" ${attrs('run')} ${hasAnswer ? '' : 'disabled title="Сначала напишите ответ"'}>${res ? 'Проверить ещё раз' : 'Разбор от Claude'}</button><span class="note">${e ? esc(e) : 'Честная оценка по критериям и что поправить'}</span></div>`;
     if (st === 'wait') return '';
-    return `<div class="aibar"><button class="btn sm ghost" ${attrs('copy')} ${hasAnswer ? '' : 'disabled'}>Скопировать запрос для AI-проверки</button><span class="note" data-aimsg="${esc(key)}">${e ? esc(e) : 'Вставь в Claude или другой AI-чат, чтобы получить разбор по критериям'}</span></div>`;
+    return `<div class="aibar"><button class="btn sm ghost" ${attrs('copy')} ${hasAnswer ? '' : 'disabled'}>Скопировать запрос для AI-проверки</button><span class="note" data-aimsg="${esc(key)}">${e ? esc(e) : 'Вставьте в Claude или другой AI-чат, чтобы получить разбор по критериям'}</span></div>`;
   };
   const copy = (key, args) => {
     const msg = document.querySelector(`[data-aimsg="${key}"]`);
-    (navigator.clipboard ? navigator.clipboard.writeText(prompt(args)) : Promise.reject()).then(() => { if (msg) msg.textContent = 'Запрос скопирован. Вставь его в AI-чат.'; }, () => { if (msg) msg.textContent = 'Не удалось скопировать.'; });
+    (navigator.clipboard ? navigator.clipboard.writeText(prompt(args)) : Promise.reject()).then(() => { if (msg) msg.textContent = 'Запрос скопирован. Вставьте его в AI-чат.'; }, () => { if (msg) msg.textContent = 'Не удалось скопировать.'; });
   };
   /* multi-turn chat for the AI mentor: turns = [{role, content}] starting and ending on user */
   const chat = async (turns, onText, signal) => {

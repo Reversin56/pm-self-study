@@ -1,6 +1,6 @@
 /* Widgets for the statistics modules: basics for PM and advanced (analyst level) */
 (() => {
-const {esc, clamp, rng, gauss, num, money, slider, lineChart, legend} = WH;
+const {esc, clamp, rng, gauss, num, money, slider, fitW, lineChart, legend} = WH;
 
 /* ---------- math helpers (shared with widgets6 via WH) ---------- */
 const erf = x => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
@@ -38,7 +38,7 @@ const binom = (r, n, p) => { if (n * p > 20 && n * (1 - p) > 20) return Math.max
 
 /* histogram as SVG. series: [{data, c, op}] */
 const hist = ({data, series, lo, hi, bins = 40, w = 640, h = 190, marks = [], fmt = v => num(v), band}) => {
-  series = series || [{data, c: 'var(--acc)'}];
+  w = fitW(w); series = series || [{data, c: 'var(--acc)'}];
   if (lo == null || hi == null) { let a = Infinity, b = -Infinity; for (const s of series) for (const v of s.data) { if (v < a) a = v; if (v > b) b = v; } if (lo == null) lo = a; if (hi == null) hi = b; }
   if (hi - lo < 1e-9) { hi = lo + 1; }
   const P = {l: 12, r: 12, t: 16 + 14 * Math.min(2, marks.length), b: 26}, X = v => P.l + (v - lo) / (hi - lo) * (w - P.l - P.r), bw = (w - P.l - P.r) / bins;
@@ -99,13 +99,13 @@ W.outlier = (el, key) => {
     const a = ORDERS.slice(); if (st.whale) a.push(150000); if (st.bug) a.push(9999999);
     const s = a.slice().sort((x, y) => x - y), n = s.length, cut = Math.max(1, Math.round(n * 0.05));
     const trim = mean(s.slice(cut, n - cut)), cap = quant(s, 0.95), wins = mean(s.map(v => Math.min(v, cap)));
-    const X = v => 20 + (Math.log10(v) - 2.5) / (7.2 - 2.5) * 600;
+    const cw = fitW(640), X = v => 20 + (Math.log10(v) - 2.5) / (7.2 - 2.5) * (cw - 40);
     const dots = s.map((v, i) => `<circle cx="${X(v).toFixed(1)}" cy="${40 + (i % 3) * 9}" r="6" fill="${v > 20000 ? 'var(--bad)' : 'var(--acc)'}" opacity=".85"/>`).join('');
-    const ticks = [1000, 10000, 100000, 1000000, 10000000].map(v => `<text x="${X(v)}" y="92" font-size="12" text-anchor="middle" fill="var(--mute)">${money(v)}</text><line x1="${X(v)}" x2="${X(v)}" y1="25" y2="76" stroke="var(--line)"/>`).join('');
+    const ticks = [[1000, '1 тыс.'], [10000, '10 тыс.'], [100000, '100 тыс.'], [1000000, '1 млн'], [10000000, '10 млн']].map(([v, t]) => `<text x="${X(v)}" y="92" font-size="12" text-anchor="middle" fill="var(--mute)">${t}</text><line x1="${X(v)}" x2="${X(v)}" y1="25" y2="76" stroke="var(--line)"/>`).join('');
     const mk = (v, t, c, y) => `<line x1="${X(v)}" x2="${X(v)}" y1="18" y2="76" stroke="${c}" stroke-width="2"/><text x="${X(v) + 4}" y="${y}" font-size="12" font-weight="600" fill="${c}">${t}</text>`;
     el.innerHTML = `<h5>Среднее, медиана и выбросы</h5><p class="muted" style="margin:0 0 8px">Чеки 19 заказов интернет-магазина. Добавьте один необычный заказ и посмотрите, что станет со статистиками. Шкала логарифмическая.</p>
 <div class="row"><button class="chip ${st.whale ? 'on' : ''}" data-t="whale">+ оптовый заказ на 150 000 ₽</button><button class="chip ${st.bug ? 'on' : ''}" data-t="bug">+ баг логирования: 9 999 999 ₽</button></div>
-<svg viewBox="0 0 640 100" width="100%" style="display:block" aria-hidden="true">${ticks}${dots}${mk(mean(s), 'среднее', 'var(--ink)', 14)}${mk(quant(s, 0.5), 'медиана', 'var(--ok)', 100)}</svg>
+<svg viewBox="0 0 ${cw} 114" width="100%" style="display:block" aria-hidden="true">${ticks}${dots}${mk(mean(s), 'среднее', 'var(--ink)', 14)}${mk(quant(s, 0.5), 'медиана', 'var(--ok)', 109)}</svg>
 ${stats([[money(mean(s)) + ' ₽', 'среднее'], [money(quant(s, 0.5)) + ' ₽', 'медиана'], [money(trim) + ' ₽', 'усечённое среднее (без 5% с краёв)']])}
 ${stats([[money(wins) + ' ₽', 'винзоризация: всё выше 95-го перцентиля заменено на него'], [money(quant(s, 0.9)) + ' ₽', '90-й перцентиль'], [n, 'заказов']])}
 <div class="why">${st.bug ? '<b class="no">Одна ошибка в данных сделала среднее бессмысленным.</b> Перед анализом всегда смотрите на максимум, минимум и подозрительно круглые значения.' : st.whale ? '<b>Один крупный заказ подвинул среднее, а медиана почти не изменилась.</b> Если в A/B-тесте такой заказ случайно попадёт в одну группу, «победит» она. Поэтому выручку часто винзоризируют или смотрят медиану и перцентили.' : 'Без выбросов среднее и медиана близки. Нажмите кнопки выше.'}</div>`;
@@ -149,7 +149,7 @@ W.ci = (el, key) => {
 <div class="row"><button class="btn sm acc" id="ci-go">Ещё 50 исследований</button></div><div id="ci-c"></div><div id="ci-s"></div>`;
   const calc = (add) => {
     const r = rng(st.seed * 131 + st.n + st.lvl), z = invPhi(0.5 + st.lvl / 200), se0 = Math.sqrt(P * (1 - P) / st.n), lo = P - 4 * se0, hi = P + 4 * se0;
-    const X = v => 20 + (clamp(v, lo, hi) - lo) / (hi - lo) * 600; let g = '', cov = 0;
+    const cw = fitW(640), X = v => 20 + (clamp(v, lo, hi) - lo) / (hi - lo) * (cw - 40); let g = '', cov = 0;
     for (let k = 0; k < 50; k++) {
       const ph = binom(r, st.n, P) / st.n, se = Math.sqrt(Math.max(ph * (1 - ph), 1e-9) / st.n), a = ph - z * se, b = ph + z * se, ok = a <= P && P <= b; if (ok) cov++;
       const y = 8 + k * 6; g += `<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="${ok ? 'var(--mute)' : 'var(--bad)'}" stroke-width="${ok ? 2 : 3}"/><circle cx="${X(ph)}" cy="${y}" r="2.2" fill="${ok ? 'var(--ink)' : 'var(--bad)'}"/>`;
@@ -157,7 +157,7 @@ W.ci = (el, key) => {
     g += `<line x1="${X(P)}" x2="${X(P)}" y1="2" y2="312" stroke="var(--acc)" stroke-width="2"/>`;
     for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g += `<text x="${X(v)}" y="326" font-size="12" text-anchor="middle" fill="var(--mute)">${num(v * 100, 1)}%</text>`; }
     if (add) { st.tot += 50; st.cov += cov; }
-    el.querySelector('#ci-c').innerHTML = `<svg viewBox="0 0 640 332" width="100%" style="display:block;max-height:332px" aria-hidden="true">${g}</svg>`;
+    el.querySelector('#ci-c').innerHTML = `<svg viewBox="0 0 ${cw} 332" width="100%" style="display:block;max-height:332px" aria-hidden="true">${g}</svg>`;
     el.querySelector('#ci-s').innerHTML = stats([[`${cov} из 50`, 'интервалов накрыли 10%'], ['±' + num(z * se0 * 100, 2) + ' п.п.', 'типичная полуширина'], [st.tot ? pct(st.cov / st.tot) : '—', `накрыли за все нажатия (${st.tot})`]]) +
       `<div class="why">Уровень ${st.lvl}% говорит про метод, а не про один интервал: если повторять исследование много раз, примерно ${st.lvl}% интервалов накроют правду. Выше уровень доверия, значит шире интервал. Больше n, значит уже.</div>`;
   };
@@ -188,11 +188,11 @@ ${P ? `<span>Пользователей</span>${inp(0, st.p[0], '')}${inp(2, st.
     if (!(nA > 1 && nB > 1 && se > 0 && isFinite(se) && a > 0)) { out.innerHTML = '<p class="muted">Проверьте введённые числа.</p>'; return; }
     const d = b - a, z = d / seP, p = pTwo(z), lo = d - 1.96 * se, hi = d + 1.96 * se, N = nA + nB, srm = pTwo((nA - N / 2) / Math.sqrt(N / 4));
     const fd = v => st.mode === 'p' ? (v > 0 ? '+' : '') + num(v * 100, 2) + ' п.п.' : (v > 0 ? '+' : '') + num(v, 1);
-    const X = v => 40 + (v - Math.min(lo, -Math.abs(hi)) * 1.15) / ((Math.max(hi, -lo) * 1.15) - Math.min(lo, -Math.abs(hi)) * 1.15) * 560;
+    const cw = fitW(640), X = v => 40 + (v - Math.min(lo, -Math.abs(hi)) * 1.15) / ((Math.max(hi, -lo) * 1.15) - Math.min(lo, -Math.abs(hi)) * 1.15) * (cw - 80);
     const sig = p < 0.05;
     out.innerHTML = stats([[f(a) + ' → ' + f(b), 'A → B'], [(d > 0 ? '+' : '') + pct(d / a), 'относительный эффект'], [fp(p), 'p-value']]) +
       `<b style="font-size:14px">95% доверительный интервал разницы: ${fd(lo)} … ${fd(hi)} (${(lo > 0 ? '+' : '') + pct(lo / a)} … ${(hi > 0 ? '+' : '') + pct(hi / a)})</b>
-<svg viewBox="0 0 640 50" width="100%" style="display:block" aria-hidden="true"><line x1="${X(0)}" x2="${X(0)}" y1="4" y2="44" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${X(0) + 4}" y="14" font-size="12" fill="var(--mute)">0</text><line x1="${X(lo)}" x2="${X(hi)}" y1="28" y2="28" stroke="${sig ? 'var(--ok)' : 'var(--ink)'}" stroke-width="6" stroke-linecap="round"/><circle cx="${X(d)}" cy="28" r="7" fill="var(--acc)"/></svg>
+<svg viewBox="0 0 ${cw} 50" width="100%" style="display:block" aria-hidden="true"><line x1="${X(0)}" x2="${X(0)}" y1="4" y2="44" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${X(0) + 4}" y="14" font-size="12" fill="var(--mute)">0</text><line x1="${X(lo)}" x2="${X(hi)}" y1="28" y2="28" stroke="${sig ? 'var(--ok)' : 'var(--ink)'}" stroke-width="6" stroke-linecap="round"/><circle cx="${X(d)}" cy="28" r="7" fill="var(--acc)"/></svg>
 <div class="why">${srm < 0.001 ? `<b class="no">Внимание, SRM.</b> Группы ${money(nA)} и ${money(nB)} при плане 50/50 разошлись неслучайно (p сплита ${fp(srm)}). Сначала найдите баг в разбиении, результату верить нельзя. ` : ''}${sig ? `<b class="ok">Статистически значимо.</b> Интервал не включает ноль. Проверьте guardrail-метрики и практическую значимость: окупает ли ${fd(lo)} в худшем случае затраты на фичу?` : `<b>Не значимо.</b> Интервал включает ноль (от ${fd(lo)} до ${fd(hi)}). Это не доказательство, что эффекта нет. Если интервал широкий, тесту не хватило мощности.`}</div>`;
   };
   el.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { st.mode = b.dataset.m; render(); } });
@@ -208,7 +208,7 @@ W.power = (el, key) => {
 ${slider('pw-p', 'Базовая конверсия', 0.5, 50, 0.5, st.p, v => v + '%')}
 ${slider('pw-mde', 'MDE, относительный эффект', 1, 30, 1, st.mde, v => '+' + v + '%')}
 ${slider('pw-tr', 'Пользователей в день в тесте (обе группы)', 0, TR.length - 1, 1, TR.indexOf(st.tr), i => money(TR[i]))}
-<div class="row"><span>α:</span>${chips('a', [[0.01, '0,01'], [0.05, '0,05'], [0.1, '0,10']], st.a)}<span>Мощность:</span>${chips('w', [[0.8, '80%'], [0.9, '90%']], st.pw)}</div>
+<div class="row"><span>α:</span>${chips('a', [[0.01, '0,01'], [0.05, '0,05'], [0.1, '0,10']], st.a)}</div><div class="row"><span>Мощность:</span>${chips('w', [[0.8, '80%'], [0.9, '90%']], st.pw)}</div>
 <div id="pw-s"></div><b style="font-size:14px">Кривая мощности: шанс заметить эффект разного размера при таком n</b><div id="pw-c"></div><div id="pw-n"></div>`;
   const calc = () => {
     const p1 = st.p / 100, p2 = p1 * (1 + st.mde / 100), za = invPhi(1 - st.a / 2), zb = invPhi(st.pw), d = p2 - p1;
@@ -380,7 +380,7 @@ W.seq = (el, key) => {
     const fixed = paths.filter(z => Math.abs(z[K - 1]) > za).length / M, rN = run(B.naive), rP = run(B.poc), rO = run(B.obf);
     const lbl = st.e ? 'мощность (нашли эффект)' : 'ложные срабатывания';
     const row = (n, rr, note) => `<tr><td>${n}</td><td><b style="color:${!st.e && rr[0] > 0.07 ? 'var(--bad)' : 'inherit'}">${pct(rr[0])}</b></td><td>${pct(rr[1], 0)}</td><td class="muted">${note}</td></tr>`;
-    el.querySelector('#sq-r').innerHTML = `<div class="scroll"><table class="res"><thead><tr><th>Подход</th><th>${lbl}</th><th>Средняя доля выборки до остановки</th><th></th></tr></thead><tbody>
+    el.querySelector('#sq-r').innerHTML = `<div class="scroll"><table class="res"><thead><tr><th>Подход</th><th style="min-width:110px">${lbl}</th><th style="min-width:130px">Средняя доля выборки до остановки</th><th></th></tr></thead><tbody>
 ${row('Один раз в конце', [fixed, 1], 'классический тест')}${row('Каждый раз порог 1,96', rN, 'подглядывание')}${row('Покок', rP, 'порог ' + num(cP, 2) + ' на всех проверках')}${row('О’Брайен–Флеминг', rO, 'строгий в начале, ≈1,96 в конце')}</tbody></table></div>
 <b style="font-size:14px;display:block;margin-top:12px">Границы остановки по |z|</b>
 ${lineChart({h: 190, series: [{v: Array.from({length: K}, () => za), c: 'var(--mute)', dash: true}, {v: Array.from({length: K}, () => cP), c: 'var(--ink)'}, {v: Array.from({length: K}, (x, k) => cO / Math.sqrt((k + 1) / K)), c: 'var(--acc)'}], yMin: 0, yMax: Math.min(10, Math.max(4, cO * Math.sqrt(K) * 1.05)), n: Math.max(2, K), xl: i => 'пр. ' + (i + 1), ticks: 10})}

@@ -49,7 +49,7 @@ T.cycle = s => {
   const arrows = s.items.map((_, i) => { const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / n, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), ang = Math.atan2(ry * Math.cos(a), -rx * Math.sin(a)) * 180 / Math.PI; return `<path class="arr" d="M-7,-6 L5,0 L-7,6" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(ang)})"/>`; }).join('');
   const art = `<svg viewBox="0 0 560 450" role="img" aria-label="${esc(s.title || 'Цикл')}"><path class="ring" d="${ring}"/>${arrows}
 <circle class="runner" r="9"><animateMotion dur="${n * 1.4}s" repeatCount="indefinite" path="${ring}"/></circle>
-${s.center ? `<text class="cen" x="${cx}" y="${cy}" text-anchor="middle">${tspan(s.center, cx, cy - (s.sub ? 10 : 0), 14, 26)}</text>${s.sub ? `<text class="ts" x="${cx}" y="${cy + 30}" text-anchor="middle">${esc(s.sub)}</text>` : ''}` : ''}
+${s.center ? `<text class="cen" x="${cx}" y="${cy}" text-anchor="middle">${tspan(s.center, cx, cy - (s.sub ? 10 : 0), 14, 26)}</text>${s.sub ? `<text class="ts" text-anchor="middle">${tspan(s.sub, cx, cy + 34, 16, 22)}</text>` : ''}` : ''}
 ${s.items.map((it, i) => { const [x, y] = pos(i); return `<g class="di node" data-i="${i}" style="--d:${i * .1}s" tabindex="0"><rect x="${f1(x - 82)}" y="${f1(y - 28)}" width="164" height="56" rx="14"/><text x="${f1(x)}" y="${f1(y + 7)}" text-anchor="middle">${tspan(it.k, f1(x), y + 7, 13, 21)}</text></g>`; }).join('')}</svg>`;
   return shell(s, art, 'cycle');
 };
@@ -70,13 +70,13 @@ T.tree = s => {
 
 T.pyramid = s => {
   const n = s.items.length;
-  const art = `<div class="pyr">${s.items.map((it, i) => `<button class="di pl" data-i="${i}" style="--w:${Math.round(34 + 66 * i / Math.max(1, n - 1))}%;--d:${(n - i) * .1}s"><b>${esc(it.k)}</b>${it.s ? `<small>${esc(it.s)}</small>` : ''}</button>`).join('')}</div>`;
+  const art = `<div class="pyr">${s.items.map((it, i) => `<button class="di pl" data-i="${i}" style="--w:${Math.round(42 + 58 * i / Math.max(1, n - 1))}%;--d:${(n - i) * .1}s"><b>${esc(it.k)}</b>${it.s ? `<small>${esc(it.s)}</small>` : ''}</button>`).join('')}</div>`;
   return shell(s, art, 'pyramid');
 };
 
 T.stairs = s => {
   const n = s.items.length;
-  const art = `<div class="stairs">${s.items.map((it, i) => `<button class="di st" data-i="${i}" style="--h:${Math.round(22 + 78 * (i + 1) / n)}%;--d:${i * .12}s"><span class="sv">${esc(it.v || '')}</span><i></i><b>${esc(it.k)}</b></button>`).join('')}</div>${s.axis ? `<div class="saxis"><span>${esc(s.axis[0])}</span><span>${esc(s.axis[1])}</span></div>` : ''}`;
+  const art = `<div class="stairs${n > 4 ? ' many' : ''}">${s.items.map((it, i) => `<button class="di st" data-i="${i}" style="--h:${Math.round(22 + 78 * (i + 1) / n)}%;--n:${f1((22 + 78 * (i + 1) / n)) / 100};--d:${i * .12}s"><span class="sv">${esc(it.v && it.v !== it.k ? it.v : '')}</span><i></i><b>${esc(it.k)}</b></button>`).join('')}</div>${s.axis ? `<div class="saxis"><span>${esc(s.axis[0])}</span><span>${esc(s.axis[1])}</span></div>` : ''}`;
   return shell(s, art, 'stairs');
 };
 
@@ -118,7 +118,7 @@ T.ab = s => {
   const art = `<svg viewBox="0 0 640 330" role="img" aria-label="${esc(s.title || 'A/B-тест')}">
 <path class="wire" d="${pA}"/><path class="wire" d="${pB}"/><path class="wire" d="M420,85 C470,85 470,165 510,165 M420,245 C470,245 470,165 510,165"/>
 <g class="di" data-i="0" tabindex="0"><circle class="abox" cx="56" cy="165" r="50"/><text x="56" y="171" text-anchor="middle" class="tb">Трафик</text></g>
-<g class="di" data-i="1" tabindex="0"><rect class="abox acc" x="132" y="147" width="36" height="36" rx="6" transform="rotate(45 150 165)"/><text x="150" y="170" text-anchor="middle" class="tb inv">50/50</text></g>
+<g class="di" data-i="1" tabindex="0"><rect class="abox acc" x="132" y="147" width="36" height="36" rx="6" transform="rotate(45 150 165)"/><text x="150" y="216" text-anchor="middle" class="ts">50/50</text></g>
 <g class="di" data-i="2" tabindex="0"><rect class="abox" x="300" y="52" width="120" height="66" rx="12"/><text x="360" y="82" text-anchor="middle" class="tb">A</text><text x="360" y="104" text-anchor="middle" class="ts">контроль</text></g>
 <g class="di" data-i="3" tabindex="0"><rect class="abox accs" x="300" y="212" width="120" height="66" rx="12"/><text x="360" y="242" text-anchor="middle" class="tb">B</text><text x="360" y="264" text-anchor="middle" class="ts">новая версия</text></g>
 <g class="di" data-i="4" tabindex="0"><rect class="abox" x="510" y="80" width="118" height="170" rx="12"/><rect class="abar bA" x="532" y="150" width="32" height="80"/><rect class="abar bB" x="574" y="140" width="32" height="90"/><text x="548" y="244" text-anchor="middle" class="ts" dy="0">A</text><text x="590" y="244" text-anchor="middle" class="ts">B</text><text x="569" y="110" text-anchor="middle" class="tb">${esc(s.res || 'Метрика')}</text></g>
@@ -147,7 +147,7 @@ V.bar2 = m => { const [a, b] = m.data; const mx = Math.max(a[1], b[1]); return [
 const mcard = k => { const m = D.mc && D.mc[k]; if (!m) return '';
   return `<div class="mc"><div class="mch"><b>${esc(m.n)}</b><span>${esc(m.full || '')}</span></div>
 <div class="mcv">${esc(m.v)}<small>${esc(m.vn || 'пример')}</small></div>
-<svg class="mviz" viewBox="0 0 200 80" aria-hidden="true">${V[m.viz] ? V[m.viz](m) : ''}</svg>
+<svg class="mviz" viewBox="0 0 200 80" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${V[m.viz] ? V[m.viz](m) : ''}</svg>
 <div class="mceq">${m.eq.map(x => /^[\/×+−=Σ]$/.test(x) ? `<span class="op">${esc(x)}</span>` : `<i>${esc(x)}</i>`).join('')}</div>
 <p>${m.d}</p>${m.b ? `<p class="mcb"><b>Ориентир:</b> ${m.b}</p>` : ''}</div>`; };
 const mcards = ks => `<div class="mcards">${ks.map(mcard).join('')}</div>`;
@@ -214,7 +214,7 @@ const mount = () => {
 
 /* mini chart for the metrics reference, by metric name */
 const REF = {'DAU / WAU / MAU': 'dau', 'Stickiness': 'dau', 'Retention DN': 'retention', 'Churn rate': 'churn', 'Activation rate': 'activation', 'ARPU': 'arpu', 'MRR / ARR': 'mrr', 'Net Revenue Retention': 'nrr', 'CAC': 'cac', 'LTV': 'ltv', 'LTV / CAC': 'ltvcac', 'CAC Payback': 'payback', 'NPS': 'nps'};
-const mviz = name => { const m = D.mc && D.mc[REF[name]]; return m && V[m.viz] ? `<svg class="mviz ref" viewBox="0 0 200 80" aria-hidden="true">${V[m.viz](m)}</svg>` : ''; };
+const mviz = name => { const m = D.mc && D.mc[REF[name]]; return m && V[m.viz] ? `<svg class="mviz ref" viewBox="0 0 200 80" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${V[m.viz](m)}</svg>` : ''; };
 
 window.PMV = {enhance, tldr, mount, dia, mcard, mcards, mviz};
 })();

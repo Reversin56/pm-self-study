@@ -244,7 +244,7 @@ ${window.PMR ? `<div class="aiw" data-aiw="${id}">${aiTask(id)}</div>` : ''}
 ${open ? `<div class="wg"><h5>Самопроверка по критериям</h5>${k.r.map((x, i) => `<label class="rub"><input type="checkbox" data-tr="${id}" data-i="${i}" ${st.r && st.r[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}
 <p class="note" style="margin:10px 0 0">Выполнено ${taskScore(id)} из ${k.r.length}</p>
 <details style="margin-top:10px"><summary>Пример сильного ответа</summary><p style="white-space:pre-wrap;margin:8px 0 0">${esc(k.ex)}</p></details></div>`
-  : `<button class="btn sm" data-act="taskopen" data-id="${id}">Проверить себя по критериям</button>`}</section>`;
+  : `<button class="btn sm" style="margin-top:12px" data-act="taskopen" data-id="${id}">Проверить себя по критериям</button>`}</section>`;
 };
 
 /* «Глубже»: a real company case, typical mistakes and an annotated document (D.deep, js/deep*.js) */
@@ -308,7 +308,7 @@ const openPassed = () => { const o = window.W && W.openScore && W.openScore(); r
 views.exam = () => {
   if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">Две части. Тестовая: ${EXN} вопросов из всех ${MODS.length} модулей, порог 80%. Открытая: шесть рабочих ситуаций, ответы проверяет Claude, порог 70%. Сертификат выдаётся за тестовую часть, а сданная открытая часть указывается в нём отдельно.</p><h2 style="font-size:28px;margin:22px 0 6px">Тестовая часть</h2>
 ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best}%</b><span>лучший результат</span></div><div class="stat"><b>${S.exam.last}%</b><span>последний</span></div><div class="stat"><b>${S.exam.n || 1}</b><span>попыток</span></div></div>` : ''}
-<button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}<div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>
+<div class="donebar" style="margin-top:0"><button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}</div><div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>
 <div data-widget="examopen" data-key="exo" class="labw" style="margin-top:36px;max-width:860px"></div>`;
   if (ex.done) return exResult();
   const x = ex.items[ex.i];
@@ -425,7 +425,7 @@ views.cards = () => {
   const due = pool.filter(c => S.cards[c.id] && cardDue(c)).length, fresh = pool.length - seen;
   const c = fcQ[0];
   return `<div class="fc-wrap"><h1>Карточки</h1><p class="muted">Интервальное повторение: то, что помните, вернётся через 1, 3, 7, 16 и 35 дней, а то, что забыли, повторится сегодня.</p>
-<div class="chips" style="margin:14px 0">${fcCats.map(k => `<button class="chip ${k === fcDeck ? 'on' : ''}" data-act="fdeck" data-c="${k}">${k}</button>`).join('')}</div>
+<div class="chips" style="margin-block:14px">${fcCats.map(k => `<button class="chip ${k === fcDeck ? 'on' : ''}" data-act="fdeck" data-c="${k}">${k}</button>`).join('')}</div>
 <div class="stats"><div class="stat"><b>${fresh}</b><span>новых</span></div><div class="stat"><b>${due}</b><span>повторить сегодня</span></div><div class="stat"><b>${lrn}/${pool.length}</b><span>выучено</span></div></div>
 ${c ? (fcFlip ? `<div class="fc back"><div class="muted" style="font-size:13px">${esc(c.src)} · ${esc(c.k)}</div><div class="bk"><b>${esc(c.f)}</b>${c.html ? c.b : esc(c.b)}</div></div>
 <div class="fc-act"><button class="btn bad" data-act="fno">Не помню <span class="muted kbdh" style="font-weight:400">(1)</span></button><button class="btn good" data-act="fyes">Помню <span class="muted kbdh" style="font-weight:400">(2)</span></button></div>`
@@ -508,6 +508,8 @@ function route(keepScroll) {
   const pct = Math.round(totalDone() / LESSONS.length * 100), hp = $('#hdrprog');
   if (hp) { hp.style.setProperty('--p', pct); hp.innerHTML = `<span class="ring"></span><span>${pct}%</span>`; hp.title = `Пройдено ${totalDone()} из ${LESSONS.length} уроков`; }
   readbar();
+  /* bring the selected tab or chip into view inside sideways lists */
+  document.querySelectorAll('.subnav .on,.chips .on,.tasks .cur').forEach(x => { const p = x.parentElement; if (p.scrollWidth > p.clientWidth) p.scrollLeft += x.getBoundingClientRect().left - p.getBoundingClientRect().left - (p.clientWidth - x.offsetWidth) / 2; });
   if (!keepScroll) { const an = h.startsWith('learn-') && document.getElementById(h); if (an) an.scrollIntoView(); else window.scrollTo(0, 0); }
 }
 const rerender = () => { const y = window.scrollY; route(true); window.scrollTo(0, y); };

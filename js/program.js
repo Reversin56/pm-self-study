@@ -99,7 +99,7 @@ W.examopen = el => {
   const box = q => { const x = st(q.id), has = x.a.trim().length > 40; return PMR.controls('exo:' + q.id, has, x.ai, a => `data-o="${a}" data-id="${q.id}"`) + PMR.view(x.ai, q.r); };
   const render = () => {
     const sc = openScore();
-    el.innerHTML = `<h2 style="margin-top:0">Открытая часть экзамена</h2>
+    el.innerHTML = `<h2 style="margin-top:44px">Открытая часть экзамена</h2>
 <p class="muted" style="max-width:780px">Шесть рабочих ситуаций без вариантов ответа. Напишите, что сделаете, как на работе: 8–15 предложений. Claude оценит каждый ответ по 4 критериям. Часть сдана, если выполнено 70% критериев по всем шести ответам. Ориентир по времени 90 минут, можно в несколько подходов: ответы сохраняются.</p>
 ${sc ? `<div class="stats"><div class="stat"><b>${sc.pct}%</b><span>критериев выполнено</span></div><div class="stat"><b>${sc.n} из ${OPEN.length}</b><span>ответов проверено</span></div><div class="stat"><b>${sc.n === OPEN.length && sc.pct >= 70 ? 'Сдано ✓' : 'Пока нет'}</b><span>порог 70% по всем шести</span></div></div>` : ''}
 ${PMR.state() === 'none' ? '<div class="tip">Проверка от Claude работает в версии приложения внутри Claude. Здесь можно скопировать запрос с критериями для любого AI-чата или проверить себя по критериям.</div>' : ''}
