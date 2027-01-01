@@ -153,7 +153,7 @@ const mcard = k => { const m = D.mc && D.mc[k]; if (!m) return '';
 const mcards = ks => `<div class="mcards">${ks.map(mcard).join('')}</div>`;
 
 /* ---------- lesson body enhancement ---------- */
-const MEDIA = /data-widget|class="dia|class="mcards|class="limg|class="steps|<table/;
+const MEDIA = /data-widget|class="dia|class="mcards|class="limg|class="steps|class="cxl|<table/;
 const enhance = l => {
   let b = l.body;
   b = b.replace(/<div data-dia="([\w-]+)"><\/div>/g, (_, k) => dia(k));

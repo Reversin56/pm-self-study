@@ -411,3 +411,15 @@ details.fold .fb>:first-child{margin-top:0}
 .pitem:hover{border-color:var(--ink)}.pitem .dot{margin-top:6px;flex:none}.dot.half{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}
 .pcan{margin:12px 18px 16px;padding:8px 12px;border-left:4px solid var(--acc);font-size:15px}
 @media(max-width:700px){.pweek summary{grid-template-columns:40px minmax(0,1fr)}.pp{grid-column:1/-1}}
+
+/* concept blocks: situation, what it is, how to use, example, limits, try it */
+.cxl{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:2px}
+.ex .cxl{color:var(--acc)}
+.ex table{margin:10px 0}
+.ex>p{margin:10px 0 0}
+.try{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0 28px}
+.body .try summary{display:block;min-height:0;padding:0;cursor:pointer;list-style:none}
+.try summary::-webkit-details-marker{display:none}
+.try summary::after{content:"Показать ответ";display:block;margin-top:6px;color:var(--acc);font-weight:600;font-size:15px}
+.try[open] summary::after{content:"Скрыть ответ"}
+.try p{margin:10px 0 0}
