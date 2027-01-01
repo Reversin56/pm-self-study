@@ -4,18 +4,18 @@ const {esc, clamp, rng, num, money, lineChart, legend} = WH;
 const KEY = 'pm-sim-v1';
 const EFF = {act: ['Активация', 'п.п.'], ret: ['Retention', 'п.п.'], conv: ['Конверсия в оплату', 'п.п.'], viral: ['Приток установок', '%']};
 const ITEMS = [
-  {id: 'onb', n: 'Онбординг-квиз', d: 'Персональный план привычек при первом запуске.', cost: 3, eff: {act: [-1, 7]}},
-  {id: 'push', n: 'Умные пуш-напоминания', d: 'Напоминания в удобное для пользователя время. Могут и раздражать.', cost: 2, eff: {ret: [-3, 4]}},
-  {id: 'social', n: 'Челленджи с друзьями', d: 'Совместные цели, приглашения и рейтинги.', cost: 5, eff: {ret: [-1, 5], viral: [0, 8]}},
-  {id: 'paywall', n: 'Жёсткий пейвол', d: 'Закрыть большую часть функций за подпиской сразу после онбординга.', cost: 2, eff: {conv: [0.5, 2.5], ret: [-7, -1]}},
-  {id: 'annual', n: 'Годовой тариф со скидкой', d: 'Годовая подписка на 40% дешевле помесячной.', cost: 2, eff: {conv: [0, 1.2], ret: [0, 2]}},
-  {id: 'ai', n: 'AI-коуч', d: 'LLM-ассистент даёт советы по привычкам. Инференс стоит 120 тыс. ₽ в месяц.', cost: 6, eff: {ret: [-1, 7], conv: [-0.3, 1]}, opex: 120000},
-  {id: 'redesign', n: 'Редизайн главного экрана', d: 'Новый главный экран по свежим макетам дизайнера.', cost: 4, eff: {act: [-4, 5]}},
-  {id: 'health', n: 'Интеграция с Apple Health и Google Fit', d: 'Автоматический учёт шагов и сна.', cost: 4, eff: {ret: [0, 4], act: [0, 2]}},
-  {id: 'ref', n: 'Реферальная программа', d: 'Месяц подписки бесплатно за приглашённого друга.', cost: 3, eff: {viral: [-1, 12]}},
-  {id: 'dark', n: 'Тёмная тема', d: 'Давняя просьба пользователей. Команда тоже очень хочет.', cost: 2, eff: {ret: [0, 0.8]}, morale: 6},
-  {id: 'widgets', n: 'Виджеты на домашний экран', d: 'Отметить привычку, не открывая приложение.', cost: 3, eff: {ret: [-0.5, 4]}},
-  {id: 'price', n: 'Повысить цену на 20%', d: 'Подписка 699 → 839 ₽ в месяц.', cost: 1, eff: {conv: [-1.6, -0.3]}, price: 1.2}
+  {id: 'onb', n: 'Онбординг-квиз', d: 'Персональный план привычек при первом запуске.', cost: 3, eff: {act: [-4, 10]}},
+  {id: 'push', n: 'Умные пуш-напоминания', d: 'Напоминания в удобное для пользователя время. Могут и раздражать.', cost: 2, eff: {ret: [-6, 5]}},
+  {id: 'social', n: 'Челленджи с друзьями', d: 'Совместные цели, приглашения и рейтинги.', cost: 5, eff: {ret: [-4, 6], viral: [-2, 10]}},
+  {id: 'paywall', n: 'Жёсткий пейвол', d: 'Закрыть большую часть функций за подпиской сразу после онбординга.', cost: 2, eff: {conv: [0.3, 2], ret: [-9, -1]}},
+  {id: 'annual', n: 'Годовой тариф со скидкой', d: 'Годовая подписка на 40% дешевле помесячной.', cost: 2, eff: {conv: [-0.6, 1.3], ret: [-1, 2]}},
+  {id: 'ai', n: 'AI-коуч', d: 'LLM-ассистент даёт советы по привычкам. Инференс стоит 120 тыс. ₽ в месяц.', cost: 6, eff: {ret: [-4, 8], conv: [-0.6, 1]}, opex: 120000},
+  {id: 'redesign', n: 'Редизайн главного экрана', d: 'Новый главный экран по свежим макетам дизайнера.', cost: 4, eff: {act: [-8, 8]}},
+  {id: 'health', n: 'Интеграция с Apple Health и Google Fit', d: 'Автоматический учёт шагов и сна.', cost: 4, eff: {ret: [-2.5, 5], act: [-1, 2]}},
+  {id: 'ref', n: 'Реферальная программа', d: 'Месяц подписки бесплатно за приглашённого друга.', cost: 3, eff: {viral: [-4, 14]}},
+  {id: 'dark', n: 'Тёмная тема', d: 'Давняя просьба пользователей. Команда тоже очень хочет.', cost: 2, eff: {ret: [-0.5, 0.8]}, morale: 6},
+  {id: 'widgets', n: 'Виджеты на домашний экран', d: 'Отметить привычку, не открывая приложение.', cost: 3, eff: {ret: [-3, 5]}},
+  {id: 'price', n: 'Повысить цену на 20%', d: 'Подписка 699 → 839 ₽ в месяц.', cost: 1, eff: {conv: [-2, -0.2]}, price: 1.2}
 ];
 const TECH = [
   {id: 'debt', n: 'Рефакторинг техдолга', d: 'Техдолг −25: меньше аварий и выше скорость команды.', cost: 3, debt: -25},
@@ -70,6 +70,8 @@ const fresh = seed => {
 };
 const mrr = s => s.mau * s.conv / 100 * s.price;
 const cap = s => Math.max(2, Math.round(12 * (0.55 + s.morale / 220) * (1 - s.debt / 180)) + s.capMod - s.pen + (s.crunch ? 3 : 0));
+/* an A/B test already needs a working version, so launching after the test costs less */
+const shipCost = (s, it) => s.known[it.id] === 'ab' ? Math.max(1, it.cost - 2) : it.cost;
 const used = s => s.plan.reduce((a, p) => a + p.c, 0);
 const burn = s => 1000000 + s.mkt + s.opex - mrr(s);
 const est = (s, it) => {
@@ -175,7 +177,7 @@ const card = (s, it, tech) => {
 <div class="meta"><span class="pill">${it.cost} ${it.cost === 1 ? 'очко' : it.cost < 5 ? 'очка' : 'очков'}</span>${k === 'ab' ? '<span class="pill ok">A/B-тест проведён</span>' : k === 'res' ? '<span class="pill">исследовано</span>' : ''}</div>
 <b>${esc(it.n)}</b><p class="muted">${esc(it.d)}</p>
 ${tech ? '' : `<div>${est(s, it)}</div>`}
-<div class="row" style="margin:4px 0 0">${tech ? (done ? '<span class="muted">Уже сделано</span>' : btn('ship', it.cost, 'В спринт')) : `${btn('ship', it.cost, 'Запустить')}${k !== 'ab' && k !== 'res' ? btn('res', 1, 'Исследовать') : ''}${k !== 'ab' ? btn('ab', 2, 'A/B-тест') : ''}`}</div></div>`;
+<div class="row" style="margin:4px 0 0">${tech ? (done ? '<span class="muted">Уже сделано</span>' : btn('ship', it.cost, 'В спринт')) : `${btn('ship', shipCost(s, it), 'Запустить')}${k !== 'ab' && k !== 'res' ? btn('res', 1, 'Исследовать') : ''}${k !== 'ab' ? btn('ab', 2, 'A/B-тест') : ''}`}</div></div>`;
 };
 const charts = s => {
   const xl = i => i ? 'М' + i : 'старт';
@@ -226,7 +228,7 @@ ${s.evRes ? `<div class="why" style="margin:12px 0;max-width:760px">${esc(s.evRe
 ${bar2(used(s), cap(s))}
 <div class="row simopts"><label class="ck"><input type="checkbox" data-sim="crunch" ${s.crunch ? 'checked' : ''} ${ev ? 'disabled' : ''}> Переработки: +3 очка, но мораль −12</label>
 <span class="muted">Маркетинг в месяц:</span><span class="chips">${MKT.map(v => `<button class="chip ${s.mkt === v ? 'on' : ''}" data-sim="mkt" data-v="${v}" ${ev ? 'disabled' : ''}>${v ? money(v / 1000) + 'k ₽' : '0'}</button>`).join('')}</span></div>
-<p class="note">«Исследовать» (1 очко) сужает разброс оценки. «A/B-тест» (2 очка) показывает точный эффект, запускать фичу можно в следующем месяце. Каждая запущенная фича добавляет техдолг. Ёмкость зависит от морали и техдолга.</p>
+<p class="note">«Исследовать» (1 очко) сужает разброс оценки. «A/B-тест» (2 очка) показывает точный эффект. Запустить фичу можно в следующем месяце, и это на 2 очка дешевле: рабочая версия уже есть. Многие идеи вредят метрикам, поэтому запуск без проверки рискован. Каждая запущенная фича добавляет техдолг. Ёмкость зависит от морали и техдолга.</p>
 <h3 style="margin-top:18px">Продуктовый бэклог</h3>
 <div class="simgrid">${ITEMS.filter(i => !s.shipped.includes(i.id)).map(i => card(s, i)).join('')}</div>
 <h3 style="margin-top:24px">Техника и команда</h3>
@@ -266,5 +268,5 @@ W.sim = el => {
   render();
 };
 /* for tests */
-window.SIMDBG = {get: () => S, set: s => { S = s; }, fresh, endMonth, ITEMS, EVENTS};
+window.SIMDBG = {cap, used, shipCost, get: () => S, set: s => { S = s; }, fresh, endMonth, ITEMS, EVENTS};
 })();
