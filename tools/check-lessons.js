@@ -16,7 +16,7 @@ const D = ctx.D, errs = [];
 const SKIP = new Set(('PM AI ML IT HR CEO CFO CTO CRM FAQ PDF SMS USD API SQL JSON HTML HTTP HTTPS URL IDE GPU ID QR TV GPT IBM CSV SDK ISO ' +
   'GET POST PUT PATCH DELETE SELECT FROM WHERE GROUP HAVING ORDER LIMIT COUNT DISTINCT SUM AVG MIN MAX CASE WHEN THEN ELSE END AND NULL NOT LIKE BETWEEN ' +
   'JOIN LEFT INNER FULL WITH OVER PARTITION ROW NUMBER RANK LAG LEAD DESC ROUND DATE XLOOKUP VLOOKUP INDEX MATCH SUMIFS COUNTIFS SKILL AGENTS PASS FAIL ' +
-  'YYYY MM DD EU GDPR NPM OK iOS RU KZ FA GA XL DISPATCHED').split(' '));
+  'YYYY MM DD VS EU GDPR NPM OK iOS RU KZ FA GA XL DISPATCHED').split(' '));
 const ref = [...(D.terms || []), ...(D.extraTerms || []), ...(D.metrics || []), ...(D.frameworks || [])]
   .map(x => Array.isArray(x) ? x.join(' ') : JSON.stringify(x)).join(' ');
 const text = s => s.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ');
