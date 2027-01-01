@@ -295,21 +295,23 @@ const weakMods = () => {
 };
 const recBlock = () => {
   const w = weakMods();
-  if (!w.length) return S.exam && S.exam.best ? '' : `<div class="sec"><h2>Итоговый экзамен</h2></div><div class="qcard" style="max-width:760px"><p style="margin:0 0 12px">30 вопросов по всем модулям. По результату получите разбор слабых тем, а при 80% и выше сертификат.</p><a class="btn acc" href="#exam">Сдать экзамен</a></div>`;
+  if (!w.length) return S.exam && S.exam.best ? '' : `<div class="sec"><h2>Итоговый экзамен</h2></div><div class="qcard" style="max-width:760px"><p style="margin:0 0 12px">30 вопросов по основе и треку AI PM. По результату получите разбор слабых тем, а при 80% и выше сертификат.</p><a class="btn acc" href="#exam">Сдать экзамен</a></div>`;
   return `<div class="sec"><h2>Рекомендации</h2><span class="muted">по результатам экзамена и проверочных вопросов</span></div><div class="grid">${w.map(x => { const l = x.m.lessons.find(l => !S.done[l.id]) || x.m.lessons[0]; return `<a class="mod" href="#l-${l.id}"><span class="muted" style="font-size:14px">Верных ответов ${Math.round(x.sc * 100)}%</span><h3>${esc(x.m.title)}</h3><p>Повторите: ${esc(l.title)}</p></a>`; }).join('')}</div>`;
 };
 
 /* exam */
 let ex = null;
 const EXN = 30;
+/* optional modules are not part of the exam or the certificate */
+const EXMODS = MODS.filter(m => trackOf(m) !== 'opt');
 const exStart = () => {
-  const EXMODS = MODS.filter(m => trackOf(m) !== 'opt'), per = Math.ceil(EXN / EXMODS.length), picked = [];
+  const per = Math.ceil(EXN / EXMODS.length), picked = [];
   EXMODS.forEach(m => picked.push(...shuffle(POOL.filter(q => q.mod === m.id)).slice(0, per)));
   ex = {items: shuffle(picked).slice(0, EXN).map(q => ({...q, order: shuffle(q.o.map((_, i) => i)), pick: null})), i: 0, done: false};
 };
 const openPassed = () => { const o = window.W && W.openScore && W.openScore(); return o && o.n === (D.examOpen || []).length && o.pct >= 70; };
 views.exam = () => {
-  if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">Две части. Тестовая: ${EXN} вопросов из всех ${MODS.length} модулей, порог 80%. Открытая: шесть рабочих ситуаций, ответы проверяет Claude, порог 70%. Сертификат выдаётся за тестовую часть, а сданная открытая часть указывается в нём отдельно.</p><h2 style="font-size:28px;margin:22px 0 6px">Тестовая часть</h2>
+  if (!ex) return `<div style="max-width:760px"><h1>Итоговый экзамен</h1><p class="muted">Две части. Тестовая: ${EXN} вопросов из ${EXMODS.length} модулей основы и трека AI PM, порог 80%. Открытая: шесть рабочих ситуаций, ответы проверяет Claude, порог 70%. Сертификат выдаётся за тестовую часть, а сданная открытая часть указывается в нём отдельно.</p><h2 style="font-size:28px;margin:22px 0 6px">Тестовая часть</h2>
 ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best}%</b><span>лучший результат</span></div><div class="stat"><b>${S.exam.last}%</b><span>последний</span></div><div class="stat"><b>${S.exam.n || 1}</b><span>попыток</span></div></div>` : ''}
 <div class="donebar" style="margin-top:0"><button class="btn acc" data-act="exgo">Начать экзамен</button>${S.exam && S.exam.best >= 80 ? ' <button class="btn ghost" data-act="excert">Показать сертификат</button>' : ''}</div><div id="certbox">${S.exam && S.exam.best >= 80 && exCert ? cert() : ''}</div></div>
 <div data-widget="examopen" data-key="exo" class="labw" style="margin-top:36px;max-width:860px"></div>`;
@@ -320,7 +322,7 @@ ${S.exam && S.exam.best ? `<div class="stats"><div class="stat"><b>${S.exam.best
 <div class="nav2">${ex.i ? '<button class="btn ghost" data-act="exprev">← Назад</button>' : '<span></span>'}<button class="btn ${x.pick != null ? '' : 'ghost'}" data-act="exnext" ${x.pick == null ? 'disabled' : ''}>${ex.i + 1 < ex.items.length ? 'Дальше →' : 'Завершить экзамен'}</button></div></div>`;
 };
 let exCert = false;
-const certText = () => `${MODS.length} ${plural(MODS.length, 'модуль', 'модуля', 'модулей')}: роль PM, стратегия, исследования, метрики и эксперименты, запуск, рост продукта, инструменты и SQL, ML, AI и LLM, нейросети, AI-агенты, AI-прототипы и evals, внедрение AI, софт-скиллы, B2B, подготовка к собеседованию.`;
+const certText = () => `${EXMODS.length} ${plural(EXMODS.length, 'модуль', 'модуля', 'модулей')}: роль PM, стратегия, исследования, UX, метрики и эксперименты, инструменты и SQL, статистика, разработка и запуск, техническая грамотность, софт-скиллы, рост продукта, позиционирование и монетизация, ML, AI и LLM, AI-агенты, AI-прототипы и evals.`;
 const certDate = () => new Date(S.exam.date || Date.now()).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'});
 const cert = () => `<div class="cert" id="cert"><div class="logo" style="font-size:28px"><b>PM</b>Самоучитель</div><p class="muted" style="margin:24px 0 4px">Сертификат подтверждает, что</p>
 <input id="certname" class="certname" placeholder="Ваше имя" value="${esc(S.name || '')}" aria-label="Имя для сертификата"><p style="font-size:18px">успешно сдал(а) итоговый экзамен курса «Самоучитель Product Manager» с результатом <b>${S.exam.best}%</b>${openPassed() ? ` и открытую часть с письменными ответами на рабочие ситуации с результатом <b>${W.openScore().pct}%</b>` : ''}.</p>
